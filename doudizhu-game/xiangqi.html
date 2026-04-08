@@ -1,0 +1,3364 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>中国象棋 - 楚河汉界</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', 'SimSun', serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            color: #d4af37;
+        }
+
+        .game-wrapper {
+            display: flex;
+            gap: 40px;
+            max-width: 1400px;
+            width: 100%;
+            align-items: flex-start;
+        }
+
+        .control-panel {
+            background: linear-gradient(145deg, #2a2a3a 0%, #1a1a2a 100%);
+            border-radius: 20px;
+            padding: 30px;
+            border: 3px solid #d4af37;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+            width: 300px;
+            flex-shrink: 0;
+        }
+
+        .panel-title {
+            font-size: 28px;
+            text-align: center;
+            margin-bottom: 25px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+            border-bottom: 2px solid #d4af37;
+            padding-bottom: 15px;
+        }
+
+        .difficulty-section {
+            margin-bottom: 25px;
+            border: 1px solid rgba(212, 175, 55, 0.3);
+            border-radius: 10px;
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .section-title {
+            font-size: 18px;
+            color: #ffd700;
+            padding: 12px 15px;
+            background: rgba(212, 175, 55, 0.1);
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.3s ease;
+            user-select: none;
+        }
+
+        .section-title:hover {
+            background: rgba(212, 175, 55, 0.2);
+        }
+
+        .section-title::after {
+            content: '▼';
+            font-size: 12px;
+            transition: transform 0.3s ease;
+        }
+
+        .section-title.collapsed::after {
+            transform: rotate(-90deg);
+        }
+
+        .section-content {
+            padding: 12px;
+            transition: all 0.3s ease;
+            overflow: hidden;
+        }
+
+        .section-content.collapsed {
+            max-height: 0;
+            padding: 0 12px;
+            opacity: 0;
+        }
+
+        .section-content:not(.collapsed) {
+            max-height: 1000px;
+            opacity: 1;
+        }
+
+        .difficulty-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .diff-btn {
+            padding: 12px 20px;
+            border: 2px solid #d4af37;
+            background: rgba(212, 175, 55, 0.1);
+            color: #d4af37;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .diff-btn:hover {
+            background: rgba(212, 175, 55, 0.3);
+            transform: translateX(5px);
+        }
+
+        .diff-btn.active {
+            background: linear-gradient(135deg, #d4af37 0%, #b8941f 100%);
+            color: #1a1a2e;
+            font-weight: bold;
+        }
+
+        .diff-label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .control-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-top: 20px;
+        }
+
+        .control-btn {
+            padding: 15px 20px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #d4af37 0%, #b8941f 100%);
+            color: #1a1a2e;
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #4a4a6a 0%, #3a3a4a 100%);
+            color: #d4af37;
+            border: 2px solid #d4af37;
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #c0392b 0%, #e74c3c 100%);
+            color: white;
+        }
+
+        .control-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(212, 175, 55, 0.3);
+        }
+
+        .info-section {
+            margin-top: 25px;
+            padding: 15px;
+            background: rgba(0,0,0,0.3);
+            border-radius: 10px;
+            border: 1px solid rgba(212, 175, 55, 0.3);
+        }
+
+        .info-item {
+            display: flex;
+            justify-content: space-between;
+            margin: 10px 0;
+            font-size: 15px;
+        }
+
+        .info-label {
+            color: #888;
+        }
+
+        .info-value {
+            color: #ffd700;
+            font-weight: bold;
+        }
+
+        .board-section {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .game-title {
+            font-size: 42px;
+            margin-bottom: 20px;
+            text-shadow: 3px 3px 6px rgba(0,0,0,0.5);
+            letter-spacing: 10px;
+            background: linear-gradient(135deg, #d4af37 0%, #ffd700 50%, #d4af37 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .board-container {
+            position: relative;
+            background: linear-gradient(145deg, #f5e6d3 0%, #e8d5c4 100%);
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 
+                0 20px 60px rgba(0,0,0,0.4),
+                inset 0 0 100px rgba(139, 69, 19, 0.1);
+            border: 8px solid #8b4513;
+        }
+
+        /* 棋盘尺寸: 9列8间隔=480宽, 10行9间隔=540高, 加上30px内边距 */
+        .chinese-chess-board {
+            width: 540px;
+            height: 600px;
+            position: relative;
+            background: #f5e6d3;
+        }
+
+        .board-grid {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+
+        .grid-line-horizontal {
+            position: absolute;
+            width: 480px;
+            height: 2px;
+            background: #333;
+            left: 30px;
+        }
+
+        .grid-line-vertical {
+            position: absolute;
+            width: 2px;
+            background: #333;
+            top: 30px;
+        }
+
+        .palace-line {
+            position: absolute;
+            width: 120px;
+            height: 120px;
+            border: 2px solid #333;
+            left: 210px;
+        }
+
+        .palace-line-top {
+            top: 30px;
+        }
+
+        .palace-line-bottom {
+            bottom: 30px;
+        }
+
+        .palace-diagonal {
+            position: absolute;
+            width: 170px;
+            height: 2px;
+            background: #333;
+        }
+
+        .palace-diagonal-top-left {
+            top: 90px;
+            left: 185px;
+            transform: rotate(45deg);
+            transform-origin: center;
+        }
+
+        .palace-diagonal-top-right {
+            top: 90px;
+            left: 185px;
+            transform: rotate(-45deg);
+            transform-origin: center;
+        }
+
+        .palace-diagonal-bottom-left {
+            bottom: 90px;
+            left: 185px;
+            transform: rotate(45deg);
+            transform-origin: center;
+        }
+
+        .palace-diagonal-bottom-right {
+            bottom: 90px;
+            left: 185px;
+            transform: rotate(-45deg);
+            transform-origin: center;
+        }
+
+        .river {
+            position: absolute;
+            width: 480px;
+            height: 60px;
+            top: 270px;
+            left: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 36px;
+            color: #8b4513;
+            font-weight: bold;
+            letter-spacing: 30px;
+            background: rgba(139, 69, 19, 0.05);
+            border-top: 2px solid #333;
+            border-bottom: 2px solid #333;
+        }
+
+        .piece-position {
+            position: absolute;
+            width: 60px;
+            height: 60px;
+            cursor: pointer;
+            z-index: 10;
+            transition: all 0.2s;
+            transform: translate(-50%, -50%);
+        }
+
+        .piece-position:hover {
+            transform: translate(-50%, -50%) scale(1.1);
+        }
+
+        .piece-position.selected {
+            z-index: 20;
+        }
+
+        .piece-position.selected::after {
+            content: '';
+            position: absolute;
+            width: 70px;
+            height: 70px;
+            border: 3px solid #ff6b6b;
+            border-radius: 50%;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            animation: pulse 1.5s infinite;
+        }
+
+        .piece-position.valid-move::before {
+            content: '';
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            background: rgba(0, 255, 0, 0.5);
+            border-radius: 50%;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 0.6; transform: translate(-50%, -50%) scale(1); }
+            50% { opacity: 1; transform: translate(-50%, -50%) scale(1.2); }
+        }
+
+        .chess-piece {
+            width: 54px;
+            height: 54px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            font-weight: bold;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            box-shadow: 
+                0 4px 8px rgba(0,0,0,0.3),
+                inset 0 -3px 8px rgba(0,0,0,0.2),
+                inset 0 3px 8px rgba(255,255,255,0.3);
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+
+        .piece-red {
+            background: linear-gradient(145deg, #ff6b6b 0%, #c0392b 100%);
+            color: #ffeb3b;
+            border: 3px solid #8b0000;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.5);
+        }
+
+        .piece-black {
+            background: linear-gradient(145deg, #4a4a4a 0%, #2c2c2c 100%);
+            color: #d4af37;
+            border: 3px solid #1a1a1a;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.5);
+        }
+
+        .chess-piece:hover {
+            transform: translate(-50%, -50%) scale(1.15);
+            box-shadow: 
+                0 6px 12px rgba(0,0,0,0.4),
+                inset 0 -3px 8px rgba(0,0,0,0.2),
+                inset 0 3px 8px rgba(255,255,255,0.3);
+        }
+
+        .chess-piece.captured {
+            animation: capture 0.5s ease-out forwards;
+        }
+
+        @keyframes capture {
+            0% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+            50% { transform: translate(-50%, -50%) scale(1.3); opacity: 0.5; }
+            100% { transform: translate(-50%, -50%) scale(0); opacity: 0; }
+        }
+
+        .last-move {
+            position: absolute;
+            width: 60px;
+            height: 60px;
+            border: 2px dashed #2196f3;
+            border-radius: 50%;
+            pointer-events: none;
+            animation: rotate 3s linear infinite;
+        }
+
+        @keyframes rotate {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .status-bar {
+            margin-top: 20px;
+            padding: 15px 30px;
+            background: linear-gradient(145deg, #2a2a3a 0%, #1a1a2a 100%);
+            border-radius: 10px;
+            border: 2px solid #d4af37;
+            display: flex;
+            align-items: center;
+            gap: 30px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.3);
+        }
+
+        .turn-indicator {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .turn-label {
+            color: #888;
+        }
+
+        .turn-value {
+            font-size: 20px;
+            font-weight: bold;
+            padding: 5px 15px;
+            border-radius: 5px;
+            background: rgba(212, 175, 55, 0.2);
+        }
+
+        .turn-red {
+            color: #ff6b6b;
+            border: 2px solid #ff6b6b;
+        }
+
+        .turn-black {
+            color: #888;
+            border: 2px solid #888;
+        }
+
+        .thinking-indicator {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: #ffd700;
+            font-style: italic;
+        }
+
+        .thinking-dots {
+            display: inline-flex;
+            gap: 4px;
+        }
+
+        .thinking-dot {
+            width: 8px;
+            height: 8px;
+            background: #ffd700;
+            border-radius: 50%;
+            animation: thinking 1.4s infinite ease-in-out both;
+        }
+
+        .thinking-dot:nth-child(1) { animation-delay: -0.32s; }
+        .thinking-dot:nth-child(2) { animation-delay: -0.16s; }
+
+        @keyframes thinking {
+            0%, 80%, 100% { transform: scale(0); }
+            40% { transform: scale(1); }
+        }
+
+        .game-message {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: linear-gradient(145deg, #2a2a3a 0%, #1a1a2a 100%);
+            border: 3px solid #d4af37;
+            border-radius: 15px;
+            padding: 30px 50px;
+            font-size: 24px;
+            color: #ffd700;
+            z-index: 1000;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+            animation: messageAppear 0.3s ease-out;
+        }
+
+        @keyframes messageAppear {
+            0% { transform: translate(-50%, -50%) scale(0.5); opacity: 0; }
+            100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+        }
+
+        .game-over-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.85);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+        }
+
+        .game-over-content {
+            background: linear-gradient(145deg, #2a2a3a 0%, #1a1a2a 100%);
+            border: 4px solid #d4af37;
+            border-radius: 20px;
+            padding: 50px;
+            text-align: center;
+            max-width: 500px;
+        }
+
+        .game-over-title {
+            font-size: 36px;
+            color: #ffd700;
+            margin-bottom: 20px;
+        }
+
+        .game-over-message {
+            font-size: 20px;
+            color: #ccc;
+            margin-bottom: 30px;
+        }
+
+        .winner-text {
+            font-size: 48px;
+            color: #ff6b6b;
+            margin: 20px 0;
+            text-shadow: 0 0 20px rgba(255, 107, 107, 0.5);
+        }
+
+        .captured-pieces {
+            margin-top: 25px;
+            padding: 15px;
+            background: rgba(0,0,0,0.3);
+            border-radius: 10px;
+            min-height: 100px;
+        }
+
+        .captured-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 8px 0;
+            font-size: 14px;
+        }
+
+        .captured-label {
+            color: #888;
+            width: 60px;
+        }
+
+        .captured-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+        }
+
+        .captured-piece {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            border: 1px solid;
+        }
+
+        .hint-section {
+            margin-top: 20px;
+            padding: 15px;
+            background: linear-gradient(145deg, #2a3a2a 0%, #1a2a1a 100%);
+            border-radius: 10px;
+            border: 2px solid #4caf50;
+            animation: hintAppear 0.3s ease-out;
+        }
+
+        @keyframes hintAppear {
+            0% { opacity: 0; transform: translateY(-10px); }
+            100% { opacity: 1; transform: translateY(0); }
+        }
+
+        .hint-content {
+            color: #c8e6c9;
+            font-size: 14px;
+            line-height: 1.6;
+            min-height: 60px;
+        }
+
+        .hint-move {
+            background: rgba(76, 175, 80, 0.2);
+            padding: 8px 12px;
+            border-radius: 8px;
+            margin: 8px 0;
+            border-left: 3px solid #4caf50;
+        }
+
+        .hint-move strong {
+            color: #81c784;
+        }
+
+        .hint-analysis {
+            color: #a5d6a7;
+            font-style: italic;
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px solid rgba(76, 175, 80, 0.3);
+        }
+
+        /* API配置区域样式 */
+        .api-section {
+            margin-top: 20px;
+            padding: 15px;
+            background: linear-gradient(145deg, #2a2a4a 0%, #1a1a2a 100%);
+            border-radius: 10px;
+            border: 2px solid #7c4dff;
+        }
+
+        .api-config {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .api-select {
+            padding: 10px;
+            border-radius: 8px;
+            border: 2px solid #7c4dff;
+            background: rgba(124, 77, 255, 0.1);
+            color: #d4af37;
+            font-size: 14px;
+            cursor: pointer;
+        }
+
+        .api-select option {
+            background: #1a1a2a;
+            color: #d4af37;
+        }
+
+        .api-input {
+            padding: 10px;
+            border-radius: 8px;
+            border: 2px solid #7c4dff;
+            background: rgba(124, 77, 255, 0.1);
+            color: #d4af37;
+            font-size: 14px;
+        }
+
+        .api-input::placeholder {
+            color: #888;
+        }
+
+        .api-status {
+            margin-top: 10px;
+            padding: 8px;
+            background: rgba(124, 77, 255, 0.2);
+            border-radius: 5px;
+            font-size: 12px;
+            color: #b39ddb;
+            text-align: center;
+        }
+
+        .api-status.active {
+            background: rgba(76, 175, 80, 0.2);
+            color: #81c784;
+        }
+
+        .api-buttons {
+            display: flex;
+            gap: 10px;
+        }
+
+        .api-buttons .control-btn {
+            flex: 1;
+            padding: 10px;
+            font-size: 14px;
+        }
+
+        .api-test-result {
+            margin-top: 10px;
+            padding: 10px;
+            border-radius: 5px;
+            font-size: 13px;
+            animation: fadeIn 0.3s ease-out;
+        }
+
+        .api-test-result.success {
+            background: rgba(76, 175, 80, 0.2);
+            border: 1px solid #4caf50;
+            color: #81c784;
+        }
+
+        .api-test-result.error {
+            background: rgba(244, 67, 54, 0.2);
+            border: 1px solid #f44336;
+            color: #e57373;
+        }
+
+        .api-test-result.loading {
+            background: rgba(255, 193, 7, 0.2);
+            border: 1px solid #ffc107;
+            color: #ffd54f;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* AI提示高亮样式 */
+        .hint-from::after {
+            content: '';
+            position: absolute;
+            width: 70px;
+            height: 70px;
+            border: 3px solid #4caf50;
+            border-radius: 50%;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            animation: hintPulse 1s infinite;
+            z-index: 15;
+        }
+
+        .hint-to::after {
+            content: '';
+            position: absolute;
+            width: 70px;
+            height: 70px;
+            border: 3px dashed #4caf50;
+            border-radius: 50%;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            animation: hintPulse 1s infinite;
+            z-index: 15;
+            background: rgba(76, 175, 80, 0.2);
+        }
+
+        @keyframes hintPulse {
+            0%, 100% { 
+                opacity: 0.6; 
+                transform: translate(-50%, -50%) scale(1); 
+            }
+            50% { 
+                opacity: 1; 
+                transform: translate(-50%, -50%) scale(1.1); 
+            }
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        @media (max-width: 1200px) {
+            .game-wrapper {
+                flex-direction: column;
+                align-items: center;
+            }
+
+            .control-panel {
+                width: 100%;
+                max-width: 540px;
+            }
+
+            .chinese-chess-board {
+                width: 450px;
+                height: 500px;
+            }
+
+            .board-container {
+                padding: 20px;
+            }
+        }
+
+        @media (max-width: 500px) {
+            .chinese-chess-board {
+                width: 360px;
+                height: 400px;
+            }
+
+            .game-title {
+                font-size: 28px;
+            }
+
+            .control-panel {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-wrapper">
+        <div class="control-panel">
+            <h1 class="panel-title">⚔️ 中国象棋</h1>
+            
+            <div class="difficulty-section" id="difficulty-section">
+                <div class="section-title" onclick="toggleSection('difficulty-section')">选择难度</div>
+                <div class="section-content">
+                    <div class="difficulty-buttons">
+                        <button class="diff-btn active" onclick="game.setDifficulty('easy')" id="btn-easy">
+                            <span class="diff-label">
+                                <span>🌱</span>
+                                <span>入门</span>
+                            </span>
+                            <span>简单</span>
+                        </button>
+                        <button class="diff-btn" onclick="game.setDifficulty('medium')" id="btn-medium">
+                            <span class="diff-label">
+                                <span>⚔️</span>
+                                <span>进阶</span>
+                            </span>
+                            <span>中等</span>
+                        </button>
+                        <button class="diff-btn" onclick="game.setDifficulty('hard')" id="btn-hard">
+                            <span class="diff-label">
+                                <span>👑</span>
+                                <span>大师</span>
+                            </span>
+                            <span>困难</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="difficulty-section" id="mode-section">
+                <div class="section-title" onclick="toggleSection('mode-section')">选择模式</div>
+                <div class="section-content">
+                    <div class="difficulty-buttons">
+                        <button class="diff-btn active" onclick="game.setMode('normal')" id="btn-normal">
+                            <span class="diff-label">
+                                <span>⚔️</span>
+                                <span>标准</span>
+                            </span>
+                            <span>正常对局</span>
+                        </button>
+                        <button class="diff-btn" onclick="game.setMode('endgame')" id="btn-endgame">
+                            <span class="diff-label">
+                                <span>🎯</span>
+                                <span>残局</span>
+                            </span>
+                            <span>经典残局</span>
+                        </button>
+                    </div>
+                    <div id="endgame-selector" style="display: none; margin-top: 15px;">
+                        <select id="endgameSelect" class="api-select" onchange="game.selectEndgame(this.value)">
+                            <option value="random">🎲 随机残局</option>
+                            <option value="single_horse">🐴 单马擒士</option>
+                            <option value="double_rook">🚗 双车错</option>
+                            <option value="cannon_pawn">💣 炮兵残局</option>
+                            <option value="horse_cannon">🏇 马炮争雄</option>
+                            <option value="king_faceoff">👑 对面笑</option>
+                            <option value="moon_at_sea_bottom">🌙 海底捞月</option>
+                            <option value="thousand_miles_alone">🚶 千里独行</option>
+                            <option value="seven_stars_gathering">⭐ 七星聚会</option>
+                            <option value="wild_horse">🐎 野马操田</option>
+                            <option value="earthworm_dragon">🐉 蚯蚓降龙</option>
+                            <option value="four_horses">🐴🐴 四马投唐</option>
+                            <option value="cannon_checkmate">💥 炮碾丹砂</option>
+                        </select>
+                        <div id="endgame-desc" style="margin-top: 8px; font-size: 12px; color: #aaa; font-style: italic;"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="difficulty-section" id="control-section">
+                <div class="section-title" onclick="toggleSection('control-section')">游戏控制</div>
+                <div class="section-content">
+                    <div class="control-buttons">
+                        <button class="control-btn btn-primary" onclick="game.start()">
+                            <span>🎮</span>
+                            <span>开始对局</span>
+                        </button>
+                        <button class="control-btn btn-secondary" onclick="game.undo()">
+                            <span>↩️</span>
+                            <span>悔棋</span>
+                        </button>
+                        <button class="control-btn btn-danger" onclick="game.restart()">
+                            <span>🔄</span>
+                            <span>重新开始</span>
+                        </button>
+                        <button class="control-btn btn-secondary" onclick="toggleSound()" id="soundToggle">
+                            <span id="soundIcon">🔊</span>
+                            <span id="soundText">音效开启</span>
+                        </button>
+                        <button class="control-btn btn-primary" onclick="game.getHint()" id="hintBtn">
+                            <span>💡</span>
+                            <span>AI提示</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="hint-section" id="hintSection" style="display: none;">
+                <div class="section-title" style="cursor: default;">💡 AI提示</div>
+                <div class="hint-content" id="hintContent">
+                    点击"AI提示"获取下棋建议...
+                </div>
+            </div>
+
+            <div class="difficulty-section collapsed" id="api-section">
+                <div class="section-title" onclick="toggleSection('api-section')">🤖 大模型API配置</div>
+                <div class="section-content">
+                    <div class="api-config">
+                        <select id="apiProvider" class="api-select" onchange="game.updateAPIConfig()">
+                            <option value="siliconflow">SiliconFlow (DeepSeek)</option>
+                            <option value="openai">OpenAI (GPT)</option>
+                            <option value="custom">自定义API</option>
+                        </select>
+                        <input type="text" id="apiBaseUrl" class="api-input" placeholder="API基础URL" value="https://api.siliconflow.cn/v1" onchange="game.saveAPIConfig()">
+                        <input type="text" id="apiModel" class="api-input" placeholder="模型名称" value="deepseek-ai/DeepSeek-V3.2" onchange="game.saveAPIConfig()">
+                        <input type="password" id="apiKey" class="api-input" placeholder="输入API密钥" onchange="game.saveAPIConfig()">
+                        <div class="api-buttons">
+                            <button class="control-btn btn-secondary" onclick="game.testAPI()" id="testApiBtn">
+                                <span>🧪</span>
+                                <span>测试API</span>
+                            </button>
+                            <button class="control-btn btn-secondary" onclick="game.toggleLLMMode()" id="llmModeBtn">
+                                <span>🤖</span>
+                                <span id="llmModeText">使用本地AI</span>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="api-status" id="apiStatus">当前使用本地AI算法</div>
+                    <div class="api-test-result" id="apiTestResult" style="display: none;"></div>
+                </div>
+            </div>
+
+            <div class="difficulty-section collapsed" id="info-section">
+                <div class="section-title" onclick="toggleSection('info-section')">📊 对局信息</div>
+                <div class="section-content">
+                    <div class="info-section" style="margin-top: 0; border: none; padding: 0;">
+                        <div class="info-item">
+                            <span class="info-label">对局数</span>
+                            <span class="info-value" id="gameCount">0</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">胜率</span>
+                            <span class="info-value" id="winRate">0%</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">步数</span>
+                            <span class="info-value" id="moveCount">0</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">用时</span>
+                            <span class="info-value" id="gameTime">00:00</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="difficulty-section collapsed" id="captured-section">
+                <div class="section-title" onclick="toggleSection('captured-section')">⚔️ 吃子记录</div>
+                <div class="section-content">
+                    <div class="captured-pieces" style="margin-top: 0; border: none; padding: 10px 0;">
+                        <div class="captured-row">
+                            <span class="captured-label">红方吃:</span>
+                            <div class="captured-list" id="capturedByRed"></div>
+                        </div>
+                        <div class="captured-row">
+                            <span class="captured-label">黑方吃:</span>
+                            <div class="captured-list" id="capturedByBlack"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="board-section">
+            <h1 class="game-title">楚河汉界</h1>
+            
+            <div class="board-container">
+                <div class="chinese-chess-board" id="chessBoard"></div>
+            </div>
+
+            <div class="status-bar">
+                <div class="turn-indicator">
+                    <span class="turn-label">当前回合:</span>
+                    <span class="turn-value turn-red" id="currentTurn">红方</span>
+                </div>
+                <div class="thinking-indicator hidden" id="thinkingIndicator">
+                    <span>AI思考中</span>
+                    <span class="thinking-dots">
+                        <span class="thinking-dot"></span>
+                        <span class="thinking-dot"></span>
+                        <span class="thinking-dot"></span>
+                    </span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class SoundManager {
+            constructor() {
+                this.enabled = true;
+                this.audioContext = null;
+                this.volume = 0.5;
+                this.init();
+            }
+            
+            init() {
+                try {
+                    this.audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                } catch (e) {
+                    console.warn('Web Audio API not supported');
+                }
+            }
+            
+            play(type) {
+                if (!this.enabled || !this.audioContext) return;
+                
+                if (this.audioContext.state === 'suspended') {
+                    this.audioContext.resume();
+                }
+                
+                switch (type) {
+                    case 'select':
+                        this.playTone(800, 0.1, 'sine');
+                        break;
+                    case 'move':
+                        this.playTone(600, 0.1, 'sine');
+                        break;
+                    case 'capture':
+                        this.playCaptureSound();
+                        break;
+                    case 'start':
+                        this.playMelody([523.25, 659.25, 783.99]);
+                        break;
+                    case 'win':
+                        this.playMelody([523.25, 659.25, 783.99, 1046.50, 1318.51]);
+                        break;
+                    case 'lose':
+                        this.playMelody([392.00, 349.23, 329.63, 293.66]);
+                        break;
+                    case 'check':
+                        this.playMelody([523.25, 659.25, 783.99, 1046.50]);
+                        break;
+                }
+            }
+            
+            playTone(frequency, duration, type = 'sine') {
+                const oscillator = this.audioContext.createOscillator();
+                const gainNode = this.audioContext.createGain();
+                
+                oscillator.type = type;
+                oscillator.frequency.setValueAtTime(frequency, this.audioContext.currentTime);
+                
+                gainNode.gain.setValueAtTime(this.volume, this.audioContext.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, this.audioContext.currentTime + duration);
+                
+                oscillator.connect(gainNode);
+                gainNode.connect(this.audioContext.destination);
+                
+                oscillator.start(this.audioContext.currentTime);
+                oscillator.stop(this.audioContext.currentTime + duration);
+            }
+            
+            playCaptureSound() {
+                const duration = 0.15;
+                const oscillator = this.audioContext.createOscillator();
+                const gainNode = this.audioContext.createGain();
+                const filter = this.audioContext.createBiquadFilter();
+                
+                oscillator.type = 'sawtooth';
+                oscillator.frequency.setValueAtTime(400, this.audioContext.currentTime);
+                oscillator.frequency.exponentialRampToValueAtTime(100, this.audioContext.currentTime + duration);
+                
+                filter.type = 'lowpass';
+                filter.frequency.setValueAtTime(2000, this.audioContext.currentTime);
+                
+                gainNode.gain.setValueAtTime(this.volume * 0.8, this.audioContext.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, this.audioContext.currentTime + duration);
+                
+                oscillator.connect(filter);
+                filter.connect(gainNode);
+                gainNode.connect(this.audioContext.destination);
+                
+                oscillator.start(this.audioContext.currentTime);
+                oscillator.stop(this.audioContext.currentTime + duration);
+            }
+            
+            playMelody(notes) {
+                notes.forEach((note, index) => {
+                    setTimeout(() => {
+                        const oscillator = this.audioContext.createOscillator();
+                        const gainNode = this.audioContext.createGain();
+                        
+                        oscillator.type = 'sine';
+                        oscillator.frequency.setValueAtTime(note, this.audioContext.currentTime);
+                        
+                        gainNode.gain.setValueAtTime(this.volume * 0.5, this.audioContext.currentTime);
+                        gainNode.gain.exponentialRampToValueAtTime(0.01, this.audioContext.currentTime + 0.2);
+                        
+                        oscillator.connect(gainNode);
+                        gainNode.connect(this.audioContext.destination);
+                        
+                        oscillator.start(this.audioContext.currentTime);
+                        oscillator.stop(this.audioContext.currentTime + 0.2);
+                    }, index * 150);
+                });
+            }
+            
+            toggle() {
+                this.enabled = !this.enabled;
+                return this.enabled;
+            }
+        }
+
+        const soundManager = new SoundManager();
+
+        class ChineseChess {
+            constructor() {
+                this.board = [];
+                this.selectedPiece = null;
+                this.currentPlayer = 'red';
+                this.difficulty = 'easy';
+                this.gameMode = 'normal'; // 'normal' 或 'endgame'
+                this.currentEndgame = null; // 当前残局
+                this.gameState = 'idle';
+                this.moveHistory = [];
+                this.capturedPieces = { red: [], black: [] };
+                this.gameCount = 0;
+                this.winCount = 0;
+                this.moveCount = 0;
+                this.startTime = null;
+                this.timerInterval = null;
+                
+                // 大模型API配置
+                this.useLLM = false; // 是否使用大模型
+                this.apiConfig = {
+                    provider: 'siliconflow',
+                    baseUrl: 'https://api.siliconflow.cn/v1',
+                    model: 'deepseek-ai/DeepSeek-V3.2',
+                    apiKey: ''
+                };
+                
+                // 棋盘配置
+                this.config = {
+                    padding: 30,      // 棋盘内边距
+                    cellSize: 60,     // 格子大小
+                    cols: 9,          // 列数
+                    rows: 10          // 行数
+                };
+                
+                this.pieces = {
+                    red: {
+                        king: { name: '帅', value: 10000 },
+                        advisor: { name: '仕', value: 200 },
+                        elephant: { name: '相', value: 200 },
+                        horse: { name: '傌', value: 400 },
+                        rook: { name: '俥', value: 900 },
+                        cannon: { name: '炮', value: 450 },
+                        pawn: { name: '兵', value: 100 }
+                    },
+                    black: {
+                        king: { name: '将', value: 10000 },
+                        advisor: { name: '士', value: 200 },
+                        elephant: { name: '象', value: 200 },
+                        horse: { name: '馬', value: 400 },
+                        rook: { name: '車', value: 900 },
+                        cannon: { name: '砲', value: 450 },
+                        pawn: { name: '卒', value: 100 }
+                    }
+                };
+                
+                // 经典残局配置
+                this.endgames = {
+                    'single_horse': {
+                        name: '单马擒士',
+                        description: '红方单马巧胜黑方士象全',
+                        pieces: [
+                            { row: 0, col: 4, type: 'king', color: 'black' },
+                            { row: 0, col: 3, type: 'advisor', color: 'black' },
+                            { row: 0, col: 5, type: 'advisor', color: 'black' },
+                            { row: 1, col: 4, type: 'king', color: 'red' },
+                            { row: 7, col: 4, type: 'horse', color: 'red' }
+                        ],
+                        firstPlayer: 'red'
+                    },
+                    'double_rook': {
+                        name: '双车错',
+                        description: '红方双车巧胜黑方',
+                        pieces: [
+                            { row: 0, col: 4, type: 'king', color: 'black' },
+                            { row: 0, col: 3, type: 'advisor', color: 'black' },
+                            { row: 0, col: 5, type: 'advisor', color: 'black' },
+                            { row: 9, col: 0, type: 'rook', color: 'red' },
+                            { row: 9, col: 8, type: 'rook', color: 'red' },
+                            { row: 9, col: 4, type: 'king', color: 'red' }
+                        ],
+                        firstPlayer: 'red'
+                    },
+                    'cannon_pawn': {
+                        name: '炮兵残局',
+                        description: '红方炮兵巧胜黑方单士',
+                        pieces: [
+                            { row: 0, col: 4, type: 'king', color: 'black' },
+                            { row: 0, col: 3, type: 'advisor', color: 'black' },
+                            { row: 9, col: 4, type: 'king', color: 'red' },
+                            { row: 7, col: 4, type: 'cannon', color: 'red' },
+                            { row: 6, col: 4, type: 'pawn', color: 'red' }
+                        ],
+                        firstPlayer: 'red'
+                    },
+                    'horse_cannon': {
+                        name: '马炮争雄',
+                        description: '红方马炮对黑方士象全',
+                        pieces: [
+                            { row: 0, col: 4, type: 'king', color: 'black' },
+                            { row: 0, col: 3, type: 'advisor', color: 'black' },
+                            { row: 0, col: 5, type: 'advisor', color: 'black' },
+                            { row: 2, col: 2, type: 'elephant', color: 'black' },
+                            { row: 2, col: 6, type: 'elephant', color: 'black' },
+                            { row: 9, col: 4, type: 'king', color: 'red' },
+                            { row: 7, col: 1, type: 'horse', color: 'red' },
+                            { row: 7, col: 7, type: 'cannon', color: 'red' }
+                        ],
+                        firstPlayer: 'red'
+                    },
+                    'king_faceoff': {
+                        name: '对面笑',
+                        description: '红方利用对面笑杀法取胜',
+                        pieces: [
+                            { row: 0, col: 4, type: 'king', color: 'black' },
+                            { row: 2, col: 4, type: 'rook', color: 'red' },
+                            { row: 9, col: 4, type: 'king', color: 'red' }
+                        ],
+                        firstPlayer: 'red'
+                    },
+                    'moon_at_sea_bottom': {
+                        name: '海底捞月',
+                        description: '红方车炮巧胜黑方单车',
+                        pieces: [
+                            { row: 0, col: 4, type: 'king', color: 'black' },
+                            { row: 1, col: 4, type: 'rook', color: 'black' },
+                            { row: 9, col: 4, type: 'king', color: 'red' },
+                            { row: 8, col: 0, type: 'rook', color: 'red' },
+                            { row: 8, col: 8, type: 'cannon', color: 'red' }
+                        ],
+                        firstPlayer: 'red'
+                    },
+                    'thousand_miles_alone': {
+                        name: '千里独行',
+                        description: '红方单车巧胜黑方三卒',
+                        pieces: [
+                            { row: 0, col: 4, type: 'king', color: 'black' },
+                            { row: 3, col: 3, type: 'pawn', color: 'black' },
+                            { row: 3, col: 4, type: 'pawn', color: 'black' },
+                            { row: 3, col: 5, type: 'pawn', color: 'black' },
+                            { row: 9, col: 4, type: 'king', color: 'red' },
+                            { row: 9, col: 0, type: 'rook', color: 'red' }
+                        ],
+                        firstPlayer: 'red'
+                    },
+                    'seven_stars_gathering': {
+                        name: '七星聚会',
+                        description: '红方双炮双兵对黑方双卒',
+                        pieces: [
+                            { row: 0, col: 4, type: 'king', color: 'black' },
+                            { row: 3, col: 3, type: 'pawn', color: 'black' },
+                            { row: 3, col: 5, type: 'pawn', color: 'black' },
+                            { row: 9, col: 4, type: 'king', color: 'red' },
+                            { row: 7, col: 3, type: 'cannon', color: 'red' },
+                            { row: 7, col: 5, type: 'cannon', color: 'red' },
+                            { row: 6, col: 3, type: 'pawn', color: 'red' },
+                            { row: 6, col: 5, type: 'pawn', color: 'red' }
+                        ],
+                        firstPlayer: 'red'
+                    },
+                    'wild_horse': {
+                        name: '野马操田',
+                        description: '红方车马对黑方士象全',
+                        pieces: [
+                            { row: 0, col: 4, type: 'king', color: 'black' },
+                            { row: 0, col: 3, type: 'advisor', color: 'black' },
+                            { row: 0, col: 5, type: 'advisor', color: 'black' },
+                            { row: 2, col: 2, type: 'elephant', color: 'black' },
+                            { row: 2, col: 6, type: 'elephant', color: 'black' },
+                            { row: 9, col: 4, type: 'king', color: 'red' },
+                            { row: 7, col: 4, type: 'horse', color: 'red' },
+                            { row: 9, col: 0, type: 'rook', color: 'red' }
+                        ],
+                        firstPlayer: 'red'
+                    },
+                    'earthworm_dragon': {
+                        name: '蚯蚓降龙',
+                        description: '红方双车对黑方三卒联防',
+                        pieces: [
+                            { row: 0, col: 4, type: 'king', color: 'black' },
+                            { row: 4, col: 3, type: 'pawn', color: 'black' },
+                            { row: 4, col: 4, type: 'pawn', color: 'black' },
+                            { row: 4, col: 5, type: 'pawn', color: 'black' },
+                            { row: 9, col: 4, type: 'king', color: 'red' },
+                            { row: 9, col: 0, type: 'rook', color: 'red' },
+                            { row: 9, col: 8, type: 'rook', color: 'red' }
+                        ],
+                        firstPlayer: 'red'
+                    },
+                    'four_horses': {
+                        name: '四马投唐',
+                        description: '红方四马对黑方士象全',
+                        pieces: [
+                            { row: 0, col: 4, type: 'king', color: 'black' },
+                            { row: 0, col: 3, type: 'advisor', color: 'black' },
+                            { row: 0, col: 5, type: 'advisor', color: 'black' },
+                            { row: 2, col: 2, type: 'elephant', color: 'black' },
+                            { row: 2, col: 6, type: 'elephant', color: 'black' },
+                            { row: 9, col: 4, type: 'king', color: 'red' },
+                            { row: 7, col: 1, type: 'horse', color: 'red' },
+                            { row: 7, col: 7, type: 'horse', color: 'red' },
+                            { row: 8, col: 2, type: 'horse', color: 'red' },
+                            { row: 8, col: 6, type: 'horse', color: 'red' }
+                        ],
+                        firstPlayer: 'red'
+                    },
+                    'cannon_checkmate': {
+                        name: '炮碾丹砂',
+                        description: '红方炮双兵巧胜黑方',
+                        pieces: [
+                            { row: 0, col: 4, type: 'king', color: 'black' },
+                            { row: 0, col: 3, type: 'advisor', color: 'black' },
+                            { row: 0, col: 5, type: 'advisor', color: 'black' },
+                            { row: 9, col: 4, type: 'king', color: 'red' },
+                            { row: 7, col: 4, type: 'cannon', color: 'red' },
+                            { row: 6, col: 3, type: 'pawn', color: 'red' },
+                            { row: 6, col: 5, type: 'pawn', color: 'red' }
+                        ],
+                        firstPlayer: 'red'
+                    }
+                };
+                
+                this.sound = soundManager;
+                
+                this.initBoard();
+                this.renderBoard();
+                
+                // 延迟加载API配置，确保DOM已就绪
+                setTimeout(() => {
+                    this.loadAPIConfig();
+                }, 100);
+            }
+
+            /**
+             * 获取交叉点的像素坐标
+             * @param {number} col - 列索引 (0-8)
+             * @param {number} row - 行索引 (0-9)
+             * @returns {Object} {x, y} 像素坐标
+             */
+            getIntersectionPoint(col, row) {
+                return {
+                    x: this.config.padding + col * this.config.cellSize,
+                    y: this.config.padding + row * this.config.cellSize
+                };
+            }
+
+            playSound(type) {
+                if (this.sound) {
+                    this.sound.play(type);
+                }
+            }
+
+            initBoard() {
+                this.board = Array(10).fill(null).map(() => Array(9).fill(null));
+                
+                this.board[0] = [
+                    { type: 'rook', color: 'black' },
+                    { type: 'horse', color: 'black' },
+                    { type: 'elephant', color: 'black' },
+                    { type: 'advisor', color: 'black' },
+                    { type: 'king', color: 'black' },
+                    { type: 'advisor', color: 'black' },
+                    { type: 'elephant', color: 'black' },
+                    { type: 'horse', color: 'black' },
+                    { type: 'rook', color: 'black' }
+                ];
+                
+                this.board[2][1] = { type: 'cannon', color: 'black' };
+                this.board[2][7] = { type: 'cannon', color: 'black' };
+                
+                this.board[3][0] = { type: 'pawn', color: 'black' };
+                this.board[3][2] = { type: 'pawn', color: 'black' };
+                this.board[3][4] = { type: 'pawn', color: 'black' };
+                this.board[3][6] = { type: 'pawn', color: 'black' };
+                this.board[3][8] = { type: 'pawn', color: 'black' };
+                
+                this.board[9] = [
+                    { type: 'rook', color: 'red' },
+                    { type: 'horse', color: 'red' },
+                    { type: 'elephant', color: 'red' },
+                    { type: 'advisor', color: 'red' },
+                    { type: 'king', color: 'red' },
+                    { type: 'advisor', color: 'red' },
+                    { type: 'elephant', color: 'red' },
+                    { type: 'horse', color: 'red' },
+                    { type: 'rook', color: 'red' }
+                ];
+                
+                this.board[7][1] = { type: 'cannon', color: 'red' };
+                this.board[7][7] = { type: 'cannon', color: 'red' };
+                
+                this.board[6][0] = { type: 'pawn', color: 'red' };
+                this.board[6][2] = { type: 'pawn', color: 'red' };
+                this.board[6][4] = { type: 'pawn', color: 'red' };
+                this.board[6][6] = { type: 'pawn', color: 'red' };
+                this.board[6][8] = { type: 'pawn', color: 'red' };
+            }
+
+            renderBoard() {
+                const boardEl = document.getElementById('chessBoard');
+                boardEl.innerHTML = '';
+                
+                const gridEl = document.createElement('div');
+                gridEl.className = 'board-grid';
+                
+                // 横向线 - 10条线 (0-9行)
+                for (let i = 0; i < 10; i++) {
+                    const line = document.createElement('div');
+                    line.className = 'grid-line-horizontal';
+                    line.style.top = `${this.config.padding + i * this.config.cellSize}px`;
+                    gridEl.appendChild(line);
+                }
+                
+                // 纵向线 - 9条线 (0-8列)
+                for (let i = 0; i < 9; i++) {
+                    const line = document.createElement('div');
+                    line.className = 'grid-line-vertical';
+                    line.style.left = `${this.config.padding + i * this.config.cellSize}px`;
+                    if (i === 0 || i === 8) {
+                        // 左右边线贯穿整个棋盘
+                        line.style.height = `${9 * this.config.cellSize}px`;
+                    } else {
+                        // 中间线在楚河汉界处断开
+                        // 上方: 0-4行
+                        line.style.height = `${4 * this.config.cellSize}px`;
+                        line.style.top = `${this.config.padding}px`;
+                        
+                        // 下方: 5-9行
+                        const line2 = document.createElement('div');
+                        line2.className = 'grid-line-vertical';
+                        line2.style.left = `${this.config.padding + i * this.config.cellSize}px`;
+                        line2.style.height = `${4 * this.config.cellSize}px`;
+                        line2.style.top = `${this.config.padding + 5 * this.config.cellSize}px`;
+                        gridEl.appendChild(line2);
+                    }
+                    gridEl.appendChild(line);
+                }
+                
+                // 九宫格边框 - 上方(黑方) 第3-5列, 0-2行
+                const palaceTop = document.createElement('div');
+                palaceTop.className = 'palace-line palace-line-top';
+                gridEl.appendChild(palaceTop);
+                
+                // 九宫格边框 - 下方(红方) 第3-5列, 7-9行
+                const palaceBottom = document.createElement('div');
+                palaceBottom.className = 'palace-line palace-line-bottom';
+                gridEl.appendChild(palaceBottom);
+                
+                // 九宫格斜线 - 上方
+                const diagonal1 = document.createElement('div');
+                diagonal1.className = 'palace-diagonal palace-diagonal-top-left';
+                gridEl.appendChild(diagonal1);
+                
+                const diagonal2 = document.createElement('div');
+                diagonal2.className = 'palace-diagonal palace-diagonal-top-right';
+                gridEl.appendChild(diagonal2);
+                
+                // 九宫格斜线 - 下方
+                const diagonal3 = document.createElement('div');
+                diagonal3.className = 'palace-diagonal palace-diagonal-bottom-left';
+                gridEl.appendChild(diagonal3);
+                
+                const diagonal4 = document.createElement('div');
+                diagonal4.className = 'palace-diagonal palace-diagonal-bottom-right';
+                gridEl.appendChild(diagonal4);
+                
+                boardEl.appendChild(gridEl);
+                
+                // 楚河汉界 - 在第4-5行之间
+                const river = document.createElement('div');
+                river.className = 'river';
+                river.textContent = '楚河        汉界';
+                gridEl.appendChild(river);
+                
+                // 渲染棋子
+                for (let row = 0; row < 10; row++) {
+                    for (let col = 0; col < 9; col++) {
+                        const piece = this.board[row][col];
+                        if (piece) {
+                            this.createPieceElement(row, col, piece);
+                        }
+                    }
+                }
+            }
+
+            createPieceElement(row, col, piece) {
+                const boardEl = document.getElementById('chessBoard');
+                const pieceEl = document.createElement('div');
+                pieceEl.className = `piece-position`;
+                
+                // 获取交叉点坐标，棋子中心对齐交叉点
+                const pos = this.getIntersectionPoint(col, row);
+                pieceEl.style.left = `${pos.x}px`;
+                pieceEl.style.top = `${pos.y}px`;
+                
+                pieceEl.dataset.row = row;
+                pieceEl.dataset.col = col;
+                
+                const chessPiece = document.createElement('div');
+                chessPiece.className = `chess-piece piece-${piece.color}`;
+                chessPiece.textContent = this.pieces[piece.color][piece.type].name;
+                
+                pieceEl.appendChild(chessPiece);
+                pieceEl.onclick = () => this.handlePieceClick(row, col);
+                
+                boardEl.appendChild(pieceEl);
+            }
+
+            handlePieceClick(row, col) {
+                if (this.gameState !== 'playing') return;
+                if (this.currentPlayer !== 'red') return;
+                
+                const piece = this.board[row][col];
+                
+                if (this.selectedPiece) {
+                    if (this.isValidMove(this.selectedPiece.row, this.selectedPiece.col, row, col)) {
+                        this.movePiece(this.selectedPiece.row, this.selectedPiece.col, row, col);
+                        this.selectedPiece = null;
+                        this.clearHighlights();
+                        // AI走棋现在在 movePiece 方法中自动触发
+                    } else if (piece && piece.color === 'red') {
+                        this.selectPiece(row, col);
+                    } else {
+                        this.selectedPiece = null;
+                        this.clearHighlights();
+                    }
+                } else if (piece && piece.color === 'red') {
+                    this.selectPiece(row, col);
+                }
+            }
+
+            selectPiece(row, col) {
+                this.selectedPiece = { row, col };
+                this.clearHighlights();
+                
+                this.playSound('select');
+                
+                const pieceEl = document.querySelector(`[data-row="${row}"][data-col="${col}"]`);
+                if (pieceEl) {
+                    pieceEl.classList.add('selected');
+                }
+                
+                this.showValidMoves(row, col);
+            }
+
+            showValidMoves(fromRow, fromCol) {
+                for (let row = 0; row < 10; row++) {
+                    for (let col = 0; col < 9; col++) {
+                        if (this.isValidMove(fromRow, fromCol, row, col)) {
+                            const posEl = document.querySelector(`[data-row="${row}"][data-col="${col}"]`);
+                            if (!posEl) {
+                                const boardEl = document.getElementById('chessBoard');
+                                const marker = document.createElement('div');
+                                marker.className = 'piece-position valid-move';
+                                const pos = this.getIntersectionPoint(col, row);
+                                marker.style.left = `${pos.x}px`;
+                                marker.style.top = `${pos.y}px`;
+                                marker.dataset.row = row;
+                                marker.dataset.col = col;
+                                marker.onclick = () => this.handlePieceClick(row, col);
+                                boardEl.appendChild(marker);
+                            } else {
+                                posEl.classList.add('valid-move');
+                            }
+                        }
+                    }
+                }
+            }
+
+            clearHighlights() {
+                document.querySelectorAll('.piece-position').forEach(el => {
+                    el.classList.remove('selected', 'valid-move');
+                });
+                document.querySelectorAll('.valid-move').forEach(el => {
+                    if (!el.querySelector('.chess-piece')) {
+                        el.remove();
+                    }
+                });
+            }
+
+            isValidMove(fromRow, fromCol, toRow, toCol) {
+                const piece = this.board[fromRow][fromCol];
+                if (!piece) return false;
+                
+                const targetPiece = this.board[toRow][toCol];
+                if (targetPiece && targetPiece.color === piece.color) return false;
+                
+                const dRow = toRow - fromRow;
+                const dCol = toCol - fromCol;
+                const absRow = Math.abs(dRow);
+                const absCol = Math.abs(dCol);
+                
+                switch (piece.type) {
+                    case 'king':
+                        // 检查是否是将/帅面对面（中间无子）
+                        if (targetPiece && targetPiece.type === 'king' && fromCol === toCol) {
+                            // 检查中间是否有棋子
+                            const minRow = Math.min(fromRow, toRow);
+                            const maxRow = Math.max(fromRow, toRow);
+                            let hasBlocker = false;
+                            for (let r = minRow + 1; r < maxRow; r++) {
+                                if (this.board[r][fromCol]) {
+                                    hasBlocker = true;
+                                    break;
+                                }
+                            }
+                            // 如果中间无子，允许吃掉对方的将/帅（对面笑）
+                            if (!hasBlocker) return true;
+                        }
+                        // 正常走法检查
+                        if (absRow > 1 || absCol > 1 || (absRow === 1 && absCol === 1)) return false;
+                        if (toCol < 3 || toCol > 5) return false;
+                        if (piece.color === 'red' && toRow < 7) return false;
+                        if (piece.color === 'black' && toRow > 2) return false;
+                        return true;
+                        
+                    case 'advisor':
+                        if (absRow !== 1 || absCol !== 1) return false;
+                        if (toCol < 3 || toCol > 5) return false;
+                        if (piece.color === 'red' && toRow < 7) return false;
+                        if (piece.color === 'black' && toRow > 2) return false;
+                        return true;
+                        
+                    case 'elephant':
+                        if (absRow !== 2 || absCol !== 2) return false;
+                        if (piece.color === 'red' && toRow < 5) return false;
+                        if (piece.color === 'black' && toRow > 4) return false;
+                        const eyeRow = fromRow + dRow / 2;
+                        const eyeCol = fromCol + dCol / 2;
+                        if (this.board[eyeRow][eyeCol]) return false;
+                        return true;
+                        
+                    case 'horse':
+                        if (!((absRow === 2 && absCol === 1) || (absRow === 1 && absCol === 2))) return false;
+                        let blockRow, blockCol;
+                        if (absRow === 2) {
+                            blockRow = fromRow + dRow / 2;
+                            blockCol = fromCol;
+                        } else {
+                            blockRow = fromRow;
+                            blockCol = fromCol + dCol / 2;
+                        }
+                        if (this.board[blockRow][blockCol]) return false;
+                        return true;
+                        
+                    case 'rook':
+                        if (fromRow !== toRow && fromCol !== toCol) return false;
+                        if (fromRow === toRow) {
+                            const minCol = Math.min(fromCol, toCol);
+                            const maxCol = Math.max(fromCol, toCol);
+                            for (let c = minCol + 1; c < maxCol; c++) {
+                                if (this.board[fromRow][c]) return false;
+                            }
+                        } else {
+                            const minRow = Math.min(fromRow, toRow);
+                            const maxRow = Math.max(fromRow, toRow);
+                            for (let r = minRow + 1; r < maxRow; r++) {
+                                if (this.board[r][fromCol]) return false;
+                            }
+                        }
+                        return true;
+                        
+                    case 'cannon':
+                        if (fromRow !== toRow && fromCol !== toCol) return false;
+                        let count = 0;
+                        if (fromRow === toRow) {
+                            const minCol = Math.min(fromCol, toCol);
+                            const maxCol = Math.max(fromCol, toCol);
+                            for (let c = minCol + 1; c < maxCol; c++) {
+                                if (this.board[fromRow][c]) count++;
+                            }
+                        } else {
+                            const minRow = Math.min(fromRow, toRow);
+                            const maxRow = Math.max(fromRow, toRow);
+                            for (let r = minRow + 1; r < maxRow; r++) {
+                                if (this.board[r][fromCol]) count++;
+                            }
+                        }
+                        if (targetPiece) {
+                            return count === 1;
+                        } else {
+                            return count === 0;
+                        }
+                        
+                    case 'pawn':
+                        if (piece.color === 'red') {
+                            if (fromRow > 4) {
+                                if (dRow !== -1 || dCol !== 0) return false;
+                            } else {
+                                if (!((dRow === -1 && dCol === 0) || (dRow === 0 && absCol === 1))) return false;
+                            }
+                        } else {
+                            if (fromRow < 5) {
+                                if (dRow !== 1 || dCol !== 0) return false;
+                            } else {
+                                if (!((dRow === 1 && dCol === 0) || (dRow === 0 && absCol === 1))) return false;
+                            }
+                        }
+                        return true;
+                        
+                    default:
+                        return false;
+                }
+            }
+
+            movePiece(fromRow, fromCol, toRow, toCol) {
+                const piece = this.board[fromRow][fromCol];
+                const targetPiece = this.board[toRow][toCol];
+                
+                // 检查是否导致将帅见面（自杀）
+                const move = { from: { row: fromRow, col: fromCol }, to: { row: toRow, col: toCol } };
+                if (this.isKingsFacingAfterMove(move)) {
+                    this.showMessage('不能送将！');
+                    return false;
+                }
+                
+                this.moveHistory.push({
+                    from: { row: fromRow, col: fromCol },
+                    to: { row: toRow, col: toCol },
+                    piece: piece,
+                    captured: targetPiece,
+                    player: this.currentPlayer
+                });
+                
+                if (targetPiece) {
+                    this.capturedPieces[this.currentPlayer].push(targetPiece);
+                    this.playSound('capture');
+                    
+                    if (targetPiece.type === 'king') {
+                        this.renderBoard();
+                        this.updateCapturedDisplay();
+                        this.gameOver(this.currentPlayer);
+                        return true;
+                    }
+                } else {
+                    this.playSound('move');
+                }
+                
+                this.board[toRow][toCol] = piece;
+                this.board[fromRow][fromCol] = null;
+                
+                this.moveCount++;
+                document.getElementById('moveCount').textContent = this.moveCount;
+                
+                this.renderBoard();
+                this.updateCapturedDisplay();
+                
+                this.currentPlayer = this.currentPlayer === 'red' ? 'black' : 'red';
+                this.updateTurnDisplay();
+                
+                // 检查游戏结束条件
+                if (this.isCheckmate(this.currentPlayer)) {
+                    this.playSound('check');
+                    this.showMessage('将死！');
+                    const winner = this.currentPlayer === 'red' ? 'black' : 'red';
+                    setTimeout(() => this.gameOver(winner), 1000);
+                    return true;
+                }
+                
+                if (this.isStalemate(this.currentPlayer)) {
+                    this.showMessage('困毙！和棋');
+                    setTimeout(() => this.gameOver(null), 1000);
+                    return true;
+                }
+                
+                if (this.isCheck(this.currentPlayer)) {
+                    this.playSound('check');
+                    this.showMessage('将军！');
+                }
+                
+                // 隐藏AI思考指示器
+                document.getElementById('thinkingIndicator').classList.add('hidden');
+                
+                // 如果轮到黑方且游戏进行中，触发AI走棋
+                if (this.currentPlayer === 'black' && this.gameState === 'playing') {
+                    setTimeout(() => this.aiMove(), 500);
+                }
+                
+                return true;
+            }
+
+            async aiMove() {
+                if (this.gameState !== 'playing' || this.currentPlayer !== 'black') return;
+                
+                document.getElementById('thinkingIndicator').classList.remove('hidden');
+                
+                // 如果使用大模型
+                if (this.useLLM) {
+                    try {
+                        const move = await this.getLLMMove();
+                        if (move) {
+                            this.movePiece(move.from.row, move.from.col, move.to.row, move.to.col);
+                        } else {
+                            // 大模型失败，回退到本地AI
+                            this.showMessage('大模型响应无效，使用本地AI');
+                            const localMove = this.getBestMove();
+                            if (localMove) {
+                                this.movePiece(localMove.from.row, localMove.from.col, localMove.to.row, localMove.to.col);
+                            } else {
+                                this.handleNoMoveForBlack();
+                            }
+                        }
+                    } catch (error) {
+                        console.error('大模型调用失败:', error);
+                        this.showMessage('大模型调用失败，使用本地AI');
+                        const localMove = this.getBestMove();
+                        if (localMove) {
+                            this.movePiece(localMove.from.row, localMove.from.col, localMove.to.row, localMove.to.col);
+                        } else {
+                            this.handleNoMoveForBlack();
+                        }
+                    }
+                } else {
+                    // 使用本地AI
+                    setTimeout(() => {
+                        const move = this.getBestMove();
+                        if (move) {
+                            this.movePiece(move.from.row, move.from.col, move.to.row, move.to.col);
+                        } else {
+                            this.handleNoMoveForBlack();
+                        }
+                    }, 300);
+                }
+            }
+
+            /**
+             * 处理黑方无可用走法的情况
+             */
+            handleNoMoveForBlack() {
+                document.getElementById('thinkingIndicator').classList.add('hidden');
+                this.showMessage('黑方无可用走法，红方胜利！');
+                setTimeout(() => {
+                    this.gameOver('red');
+                }, 1500);
+            }
+
+            getBestMove() {
+                const moves = this.getAllMoves('black');
+                if (moves.length === 0) return null;
+                
+                let bestMove = null;
+                let bestScore = -Infinity;
+                
+                for (const move of moves) {
+                    const score = this.evaluateMove(move);
+                    
+                    if (this.difficulty === 'easy') {
+                        const randomFactor = Math.random() * 100;
+                        if (score + randomFactor > bestScore) {
+                            bestScore = score + randomFactor;
+                            bestMove = move;
+                        }
+                    } else if (this.difficulty === 'medium') {
+                        const randomFactor = Math.random() * 30;
+                        if (score + randomFactor > bestScore) {
+                            bestScore = score + randomFactor;
+                            bestMove = move;
+                        }
+                    } else {
+                        if (score > bestScore) {
+                            bestScore = score;
+                            bestMove = move;
+                        }
+                    }
+                }
+                
+                return bestMove;
+            }
+
+            getAllMoves(color) {
+                const moves = [];
+                for (let row = 0; row < 10; row++) {
+                    for (let col = 0; col < 9; col++) {
+                        const piece = this.board[row][col];
+                        if (piece && piece.color === color) {
+                            for (let toRow = 0; toRow < 10; toRow++) {
+                                for (let toCol = 0; toCol < 9; toCol++) {
+                                    if (this.isValidMove(row, col, toRow, toCol)) {
+                                        const move = {
+                                            from: { row, col },
+                                            to: { row: toRow, col: toCol },
+                                            piece: piece
+                                        };
+                                        // 过滤掉会导致自己被将军或送将的走法
+                                        if (!this.isCheckAfterMove(move, color) && 
+                                            !this.isKingsFacingAfterMove(move)) {
+                                            moves.push(move);
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                return moves;
+            }
+
+            evaluateMove(move) {
+                let score = 0;
+                const targetPiece = this.board[move.to.row][move.to.col];
+                
+                if (targetPiece) {
+                    score += this.pieces[targetPiece.color][targetPiece.type].value * 10;
+                }
+                
+                if (this.isCheckAfterMove(move, 'red')) {
+                    score += 500;
+                }
+                
+                const centerBonus = Math.abs(4 - move.to.col) + Math.abs(4.5 - move.to.row);
+                score -= centerBonus * 5;
+                
+                return score;
+            }
+
+            isCheck(color) {
+                const kingPos = this.findKing(color);
+                if (!kingPos) return false;
+                
+                const opponentColor = color === 'red' ? 'black' : 'red';
+                for (let row = 0; row < 10; row++) {
+                    for (let col = 0; col < 9; col++) {
+                        const piece = this.board[row][col];
+                        if (piece && piece.color === opponentColor) {
+                            if (this.isValidMove(row, col, kingPos.row, kingPos.col)) {
+                                return true;
+                            }
+                        }
+                    }
+                }
+                return false;
+            }
+
+            isCheckAfterMove(move, color) {
+                const originalFrom = this.board[move.from.row][move.from.col];
+                const originalTo = this.board[move.to.row][move.to.col];
+                
+                this.board[move.to.row][move.to.col] = originalFrom;
+                this.board[move.from.row][move.from.col] = null;
+                
+                const isCheck = this.isCheck(color);
+                
+                this.board[move.from.row][move.from.col] = originalFrom;
+                this.board[move.to.row][move.to.col] = originalTo;
+                
+                return isCheck;
+            }
+
+            findKing(color) {
+                for (let row = 0; row < 10; row++) {
+                    for (let col = 0; col < 9; col++) {
+                        const piece = this.board[row][col];
+                        if (piece && piece.type === 'king' && piece.color === color) {
+                            return { row, col };
+                        }
+                    }
+                }
+                return null;
+            }
+
+            /**
+             * 检查是否困毙（无合法走法且未被将军）
+             * @param {string} color - 棋子颜色
+             * @returns {boolean} 是否困毙
+             */
+            isStalemate(color) {
+                // 如果被将军，不是困毙（是将死）
+                if (this.isCheck(color)) return false;
+                
+                // 检查是否有任何合法走法
+                for (let fromRow = 0; fromRow < 10; fromRow++) {
+                    for (let fromCol = 0; fromCol < 9; fromCol++) {
+                        const piece = this.board[fromRow][fromCol];
+                        if (piece && piece.color === color) {
+                            for (let toRow = 0; toRow < 10; toRow++) {
+                                for (let toCol = 0; toCol < 9; toCol++) {
+                                    if (this.isValidMove(fromRow, fromCol, toRow, toCol)) {
+                                        // 检查走完后是否会被将军（自杀走法不算合法）
+                                        if (!this.isCheckAfterMove(
+                                            { from: { row: fromRow, col: fromCol }, to: { row: toRow, col: toCol } },
+                                            color
+                                        )) {
+                                            return false; // 有合法走法，不是困毙
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                return true; // 无合法走法，困毙
+            }
+
+            /**
+             * 检查是否将死
+             * @param {string} color - 棋子颜色
+             * @returns {boolean} 是否将死
+             */
+            isCheckmate(color) {
+                // 必须先被将军
+                if (!this.isCheck(color)) return false;
+                
+                // 检查是否有任何合法走法可以解除将军
+                for (let fromRow = 0; fromRow < 10; fromRow++) {
+                    for (let fromCol = 0; fromCol < 9; fromCol++) {
+                        const piece = this.board[fromRow][fromCol];
+                        if (piece && piece.color === color) {
+                            for (let toRow = 0; toRow < 10; toRow++) {
+                                for (let toCol = 0; toCol < 9; toCol++) {
+                                    if (this.isValidMove(fromRow, fromCol, toRow, toCol)) {
+                                        // 检查走完后是否还被将军
+                                        if (!this.isCheckAfterMove(
+                                            { from: { row: fromRow, col: fromCol }, to: { row: toRow, col: toCol } },
+                                            color
+                                        )) {
+                                            return false; // 有解将走法，不是将死
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                return true; // 无解将走法，将死
+            }
+
+            /**
+             * 检查将帅是否见面（中间无子）
+             * @returns {boolean} 是否见面
+             */
+            isKingsFacing() {
+                const redKing = this.findKing('red');
+                const blackKing = this.findKing('black');
+                
+                if (!redKing || !blackKing) return false;
+                
+                // 必须在同一列
+                if (redKing.col !== blackKing.col) return false;
+                
+                // 检查中间是否有棋子
+                const minRow = Math.min(redKing.row, blackKing.row);
+                const maxRow = Math.max(redKing.row, blackKing.row);
+                
+                for (let r = minRow + 1; r < maxRow; r++) {
+                    if (this.board[r][redKing.col]) return false;
+                }
+                
+                return true;
+            }
+
+            /**
+             * 检查走法是否导致将帅见面（自杀）
+             * @param {Object} move - 走法
+             * @returns {boolean} 是否导致见面
+             */
+            isKingsFacingAfterMove(move) {
+                const originalFrom = this.board[move.from.row][move.from.col];
+                const originalTo = this.board[move.to.row][move.to.col];
+                
+                // 模拟走子
+                this.board[move.to.row][move.to.col] = originalFrom;
+                this.board[move.from.row][move.from.col] = null;
+                
+                const facing = this.isKingsFacing();
+                
+                // 恢复
+                this.board[move.from.row][move.from.col] = originalFrom;
+                this.board[move.to.row][move.to.col] = originalTo;
+                
+                return facing;
+            }
+
+            setDifficulty(level) {
+                this.difficulty = level;
+                
+                // 只更新难度按钮的状态
+                document.querySelectorAll('#difficulty-section .diff-btn').forEach(btn => {
+                    btn.classList.remove('active');
+                });
+                document.getElementById(`btn-${level}`).classList.add('active');
+            }
+
+            /**
+             * 更新API配置
+             */
+            updateAPIConfig() {
+                const provider = document.getElementById('apiProvider').value;
+                const baseUrl = document.getElementById('apiBaseUrl').value;
+                const model = document.getElementById('apiModel').value;
+                
+                this.apiConfig.provider = provider;
+                this.apiConfig.baseUrl = baseUrl;
+                this.apiConfig.model = model;
+                
+                // 根据提供商设置默认值
+                if (provider === 'siliconflow') {
+                    document.getElementById('apiBaseUrl').value = 'https://api.siliconflow.cn/v1';
+                    document.getElementById('apiModel').value = 'deepseek-ai/DeepSeek-V3.2';
+                } else if (provider === 'openai') {
+                    document.getElementById('apiBaseUrl').value = 'https://api.openai.com/v1';
+                    document.getElementById('apiModel').value = 'gpt-4';
+                }
+                
+                // 保存配置到localStorage
+                this.saveAPIConfig();
+            }
+
+            /**
+             * 保存API配置到localStorage
+             */
+            saveAPIConfig() {
+                const config = {
+                    provider: document.getElementById('apiProvider').value,
+                    baseUrl: document.getElementById('apiBaseUrl').value,
+                    model: document.getElementById('apiModel').value,
+                    apiKey: document.getElementById('apiKey').value
+                };
+                localStorage.setItem('chess_api_config', JSON.stringify(config));
+            }
+
+            /**
+             * 从localStorage加载API配置
+             */
+            loadAPIConfig() {
+                const savedConfig = localStorage.getItem('chess_api_config');
+                if (savedConfig) {
+                    try {
+                        const config = JSON.parse(savedConfig);
+                        document.getElementById('apiProvider').value = config.provider || 'siliconflow';
+                        document.getElementById('apiBaseUrl').value = config.baseUrl || 'https://api.siliconflow.cn/v1';
+                        document.getElementById('apiModel').value = config.model || 'deepseek-ai/DeepSeek-V3.2';
+                        document.getElementById('apiKey').value = config.apiKey || '';
+                        
+                        // 更新游戏配置
+                        this.apiConfig.provider = config.provider || 'siliconflow';
+                        this.apiConfig.baseUrl = config.baseUrl || 'https://api.siliconflow.cn/v1';
+                        this.apiConfig.model = config.model || 'deepseek-ai/DeepSeek-V3.2';
+                        this.apiConfig.apiKey = config.apiKey || '';
+                        
+                        console.log('API配置已加载');
+                    } catch (e) {
+                        console.error('加载API配置失败:', e);
+                    }
+                }
+            }
+
+            /**
+             * 清除保存的API配置
+             */
+            clearAPIConfig() {
+                localStorage.removeItem('chess_api_config');
+                document.getElementById('apiKey').value = '';
+                this.apiConfig.apiKey = '';
+                this.showMessage('API配置已清除');
+            }
+
+            /**
+             * 切换大模型模式
+             */
+            /**
+             * 测试API连接
+             */
+            async testAPI() {
+                const apiKey = document.getElementById('apiKey').value.trim();
+                const baseUrl = document.getElementById('apiBaseUrl').value.trim();
+                const model = document.getElementById('apiModel').value.trim();
+                const resultDiv = document.getElementById('apiTestResult');
+                
+                if (!apiKey) {
+                    resultDiv.className = 'api-test-result error';
+                    resultDiv.innerHTML = '❌ 请输入API密钥';
+                    resultDiv.style.display = 'block';
+                    return;
+                }
+                
+                if (!baseUrl) {
+                    resultDiv.className = 'api-test-result error';
+                    resultDiv.innerHTML = '❌ 请输入API基础URL';
+                    resultDiv.style.display = 'block';
+                    return;
+                }
+                
+                // 显示测试中
+                resultDiv.className = 'api-test-result loading';
+                resultDiv.innerHTML = '🔄 正在测试API连接...';
+                resultDiv.style.display = 'block';
+                
+                try {
+                    const startTime = Date.now();
+                    
+                    const response = await fetch(`${baseUrl}/chat/completions`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Authorization': `Bearer ${apiKey}`
+                        },
+                        body: JSON.stringify({
+                            model: model,
+                            messages: [
+                                {
+                                    role: 'user',
+                                    content: '你好，请回复"API测试成功"'
+                                }
+                            ],
+                            temperature: 0.1,
+                            max_tokens: 50
+                        })
+                    });
+                    
+                    const endTime = Date.now();
+                    const responseTime = endTime - startTime;
+                    
+                    if (!response.ok) {
+                        const errorData = await response.json().catch(() => ({}));
+                        const errorMsg = errorData.error?.message || `HTTP ${response.status}`;
+                        throw new Error(errorMsg);
+                    }
+                    
+                    const data = await response.json();
+                    
+                    if (data.choices && data.choices[0] && data.choices[0].message) {
+                        resultDiv.className = 'api-test-result success';
+                        resultDiv.innerHTML = `
+                            ✅ API连接成功<br>
+                            <small>响应时间: ${responseTime}ms | 模型: ${model}</small><br>
+                            <small>回复: "${data.choices[0].message.content.substring(0, 50)}"</small>
+                        `;
+                    } else {
+                        throw new Error('API响应格式异常');
+                    }
+                } catch (error) {
+                    console.error('API测试失败:', error);
+                    resultDiv.className = 'api-test-result error';
+                    
+                    let errorMsg = error.message;
+                    if (error.message.includes('Failed to fetch')) {
+                        errorMsg = '无法连接到API服务器，请检查网络或URL是否正确';
+                    } else if (error.message.includes('401')) {
+                        errorMsg = 'API密钥无效或已过期';
+                    } else if (error.message.includes('404')) {
+                        errorMsg = 'API端点不存在，请检查基础URL';
+                    } else if (error.message.includes('429')) {
+                        errorMsg = '请求过于频繁，请稍后再试';
+                    }
+                    
+                    resultDiv.innerHTML = `❌ API测试失败<br><small>${errorMsg}</small>`;
+                }
+            }
+
+            toggleLLMMode() {
+                const apiKey = document.getElementById('apiKey').value.trim();
+                
+                if (!this.useLLM) {
+                    // 启用大模型
+                    if (!apiKey) {
+                        this.showMessage('请先输入API密钥！');
+                        return;
+                    }
+                    
+                    this.apiConfig.apiKey = apiKey;
+                    this.apiConfig.baseUrl = document.getElementById('apiBaseUrl').value;
+                    this.apiConfig.model = document.getElementById('apiModel').value;
+                    this.useLLM = true;
+                    
+                    // 保存配置
+                    this.saveAPIConfig();
+                    
+                    document.getElementById('llmModeText').textContent = '使用大模型AI';
+                    document.getElementById('llmModeBtn').classList.remove('btn-secondary');
+                    document.getElementById('llmModeBtn').classList.add('btn-primary');
+                    document.getElementById('apiStatus').textContent = `已启用: ${this.apiConfig.model}`;
+                    document.getElementById('apiStatus').classList.add('active');
+                    
+                    this.showMessage('已切换到大模型AI模式！');
+                } else {
+                    // 禁用大模型，使用本地AI
+                    this.useLLM = false;
+                    
+                    document.getElementById('llmModeText').textContent = '使用本地AI';
+                    document.getElementById('llmModeBtn').classList.remove('btn-primary');
+                    document.getElementById('llmModeBtn').classList.add('btn-secondary');
+                    document.getElementById('apiStatus').textContent = '当前使用本地AI算法';
+                    document.getElementById('apiStatus').classList.remove('active');
+                    
+                    this.showMessage('已切换到本地AI模式！');
+                }
+            }
+
+            /**
+             * 调用大模型API获取走法
+             * @returns {Promise<Object>} 走法对象
+             */
+            async callLLMForMove() {
+                const boardState = this.getBoardStateForLLM();
+                const prompt = this.generateChessPrompt(boardState);
+                
+                try {
+                    const response = await fetch(`${this.apiConfig.baseUrl}/chat/completions`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Authorization': `Bearer ${this.apiConfig.apiKey}`
+                        },
+                        body: JSON.stringify({
+                            model: this.apiConfig.model,
+                            messages: [
+                                {
+                                    role: 'system',
+                                    content: '你是一个中国象棋大师。请分析当前局面，给出最佳走法。只返回JSON格式的走法数据，不要有任何解释。'
+                                },
+                                {
+                                    role: 'user',
+                                    content: prompt
+                                }
+                            ],
+                            temperature: 0.3,
+                            max_tokens: 200
+                        })
+                    });
+                    
+                    if (!response.ok) {
+                        throw new Error(`API请求失败: ${response.status}`);
+                    }
+                    
+                    const data = await response.json();
+                    const content = data.choices[0].message.content;
+                    
+                    console.log('大模型原始响应:', content);
+                    
+                    // 解析JSON响应
+                    const move = this.parseLLMResponse(content);
+                    
+                    if (move) {
+                        console.log('解析后的走法:', move);
+                        // 验证走法是否合法
+                        if (this.isValidMove(move.from.row, move.from.col, move.to.row, move.to.col)) {
+                            console.log('走法验证通过');
+                            return move;
+                        } else {
+                            console.error('走法不合法:', move);
+                            this.showMessage('大模型返回的走法不合法，尝试其他走法');
+                            return null;
+                        }
+                    } else {
+                        console.error('无法解析大模型响应');
+                        this.showMessage('大模型响应格式错误，切换到本地AI');
+                        return null;
+                    }
+                } catch (error) {
+                    console.error('大模型API调用失败:', error);
+                    console.error('错误详情:', error.message);
+                    this.showMessage('大模型API调用失败: ' + error.message);
+                    return null;
+                }
+            }
+
+            /**
+             * 获取当前棋盘状态（用于大模型）
+             * @returns {string} 棋盘状态描述
+             */
+            getBoardStateForLLM() {
+                let state = '';
+                
+                // 红方棋子
+                state += '红方棋子:\n';
+                for (let row = 0; row < 10; row++) {
+                    for (let col = 0; col < 9; col++) {
+                        const piece = this.board[row][col];
+                        if (piece && piece.color === 'red') {
+                            const pieceName = this.pieces.red[piece.type].name;
+                            state += `  ${pieceName}: 第${row + 1}行, 第${col + 1}列\n`;
+                        }
+                    }
+                }
+                
+                // 黑方棋子
+                state += '\n黑方棋子:\n';
+                for (let row = 0; row < 10; row++) {
+                    for (let col = 0; col < 9; col++) {
+                        const piece = this.board[row][col];
+                        if (piece && piece.color === 'black') {
+                            const pieceName = this.pieces.black[piece.type].name;
+                            state += `  ${pieceName}: 第${row + 1}行, 第${col + 1}列\n`;
+                        }
+                    }
+                }
+                
+                return state;
+            }
+
+            /**
+             * 生成象棋提示词
+             * @param {string} boardState - 棋盘状态
+             * @returns {string} 提示词
+             */
+            generateChessPrompt(boardState) {
+                // 获取所有合法走法
+                const validMoves = this.getAllValidMoves('black');
+                const movesList = validMoves.slice(0, 20).map((move, idx) => {
+                    const piece = this.board[move.from.row][move.from.col];
+                    const pieceName = piece ? this.pieces.black[piece.type].name : '棋子';
+                    return `${idx + 1}. ${pieceName}: (${move.from.row},${move.from.col})->(${move.to.row},${move.to.col})`;
+                }).join('\n');
+                
+                return `当前是中国象棋对局，轮到黑方走棋。
+
+棋盘坐标说明：
+- 左上角为(0,0)，右下角为(9,8)
+- 第一个数字是行(row)，范围0-9
+- 第二个数字是列(col)，范围0-8
+- 黑方在上方(row 0-4)，红方在下方(row 5-9)
+
+当前棋子位置：
+${boardState}
+
+黑方可行走法（请选择其中一个）：
+${movesList}
+
+请从上述合法走法中选择一个最佳走法。
+
+必须返回纯JSON格式：
+{"from":{"row":数字,"col":数字},"to":{"row":数字,"col":数字},"reason":"原因"}
+
+示例：
+{"from":{"row":3,"col":2},"to":{"row":3,"col":6},"reason":"炮打红方边兵"}`;
+            }
+
+            /**
+             * 获取某方所有合法走法（优化版）
+             * @param {string} color - 棋子颜色 'red' 或 'black'
+             * @param {number} maxMoves - 最大返回走法数量，默认15
+             * @returns {Array} 合法走法列表
+             */
+            getAllValidMoves(color, maxMoves = 15) {
+                const moves = [];
+                const priorityMoves = []; // 优先走法（吃子、将军）
+                const normalMoves = [];   // 普通走法
+                
+                // 遍历所有棋子
+                for (let fromRow = 0; fromRow < 10; fromRow++) {
+                    for (let fromCol = 0; fromCol < 9; fromCol++) {
+                        const piece = this.board[fromRow][fromCol];
+                        if (piece && piece.color === color) {
+                            // 根据棋子类型获取可能的移动方向
+                            const possibleMoves = this.getPiecePossibleMoves(fromRow, fromCol, piece);
+                            
+                            for (const move of possibleMoves) {
+                                if (this.isValidMove(fromRow, fromCol, move.row, move.col)) {
+                                    const moveData = {
+                                        from: { row: fromRow, col: fromCol },
+                                        to: { row: move.row, col: move.col },
+                                        isCapture: this.board[move.row][move.col] !== null,
+                                        pieceValue: this.getPieceValue(piece.type)
+                                    };
+                                    
+                                    // 分类：吃子走法优先
+                                    if (moveData.isCapture) {
+                                        priorityMoves.push(moveData);
+                                    } else {
+                                        normalMoves.push(moveData);
+                                    }
+                                    
+                                    // 提前退出条件
+                                    if (priorityMoves.length >= maxMoves) {
+                                        return priorityMoves.slice(0, maxMoves);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                
+                // 合并优先走法和普通走法
+                moves.push(...priorityMoves);
+                moves.push(...normalMoves);
+                
+                return moves.slice(0, maxMoves);
+            }
+
+            /**
+             * 获取棋子的可能移动位置（根据棋子类型优化）
+             * @param {number} row - 当前行
+             * @param {number} col - 当前列
+             * @param {Object} piece - 棋子对象
+             * @returns {Array} 可能的目标位置
+             */
+            getPiecePossibleMoves(row, col, piece) {
+                const moves = [];
+                
+                switch (piece.type) {
+                    case 'pawn': // 兵/卒
+                        const direction = piece.color === 'red' ? -1 : 1;
+                        const forwardRow = row + direction;
+                        // 前进
+                        if (forwardRow >= 0 && forwardRow < 10) {
+                            moves.push({ row: forwardRow, col: col });
+                        }
+                        // 过河后可以左右移动
+                        if ((piece.color === 'red' && row < 5) || (piece.color === 'black' && row > 4)) {
+                            if (col > 0) moves.push({ row: row, col: col - 1 });
+                            if (col < 8) moves.push({ row: row, col: col + 1 });
+                        }
+                        break;
+                        
+                    case 'cannon': // 炮
+                        // 水平方向
+                        for (let c = 0; c < 9; c++) {
+                            if (c !== col) moves.push({ row: row, col: c });
+                        }
+                        // 垂直方向
+                        for (let r = 0; r < 10; r++) {
+                            if (r !== row) moves.push({ row: r, col: col });
+                        }
+                        break;
+                        
+                    case 'chariot': // 车
+                        // 水平方向
+                        for (let c = 0; c < 9; c++) {
+                            if (c !== col) moves.push({ row: row, col: c });
+                        }
+                        // 垂直方向
+                        for (let r = 0; r < 10; r++) {
+                            if (r !== row) moves.push({ row: r, col: col });
+                        }
+                        break;
+                        
+                    case 'horse': // 马
+                        const horseOffsets = [
+                            [-2, -1], [-2, 1], [-1, -2], [-1, 2],
+                            [1, -2], [1, 2], [2, -1], [2, 1]
+                        ];
+                        for (const [dr, dc] of horseOffsets) {
+                            const newRow = row + dr;
+                            const newCol = col + dc;
+                            if (newRow >= 0 && newRow < 10 && newCol >= 0 && newCol < 9) {
+                                moves.push({ row: newRow, col: newCol });
+                            }
+                        }
+                        break;
+                        
+                    case 'elephant': // 象
+                        const elephantOffsets = [
+                            [-2, -2], [-2, 2], [2, -2], [2, 2]
+                        ];
+                        for (const [dr, dc] of elephantOffsets) {
+                            const newRow = row + dr;
+                            const newCol = col + dc;
+                            // 检查是否过河
+                            if (piece.color === 'red' && newRow < 5) continue;
+                            if (piece.color === 'black' && newRow > 4) continue;
+                            if (newRow >= 0 && newRow < 10 && newCol >= 0 && newCol < 9) {
+                                moves.push({ row: newRow, col: newCol });
+                            }
+                        }
+                        break;
+                        
+                    case 'advisor': // 士
+                        const advisorOffsets = [
+                            [-1, -1], [-1, 1], [1, -1], [1, 1]
+                        ];
+                        for (const [dr, dc] of advisorOffsets) {
+                            const newRow = row + dr;
+                            const newCol = col + dc;
+                            // 限制在九宫格内
+                            if (newRow >= 0 && newRow < 3 && newCol >= 3 && newCol <= 5) {
+                                moves.push({ row: newRow, col: newCol });
+                            }
+                            if (newRow >= 7 && newRow < 10 && newCol >= 3 && newCol <= 5) {
+                                moves.push({ row: newRow, col: newCol });
+                            }
+                        }
+                        break;
+                        
+                    case 'general': // 将/帅
+                        const generalOffsets = [
+                            [-1, 0], [1, 0], [0, -1], [0, 1]
+                        ];
+                        for (const [dr, dc] of generalOffsets) {
+                            const newRow = row + dr;
+                            const newCol = col + dc;
+                            // 限制在九宫格内
+                            if (newRow >= 0 && newRow < 3 && newCol >= 3 && newCol <= 5) {
+                                moves.push({ row: newRow, col: newCol });
+                            }
+                            if (newRow >= 7 && newRow < 10 && newCol >= 3 && newCol <= 5) {
+                                moves.push({ row: newRow, col: newCol });
+                            }
+                        }
+                        break;
+                }
+                
+                return moves;
+            }
+
+            /**
+             * 获取棋子价值（用于排序）
+             * @param {string} type - 棋子类型
+             * @returns {number} 价值
+             */
+            getPieceValue(type) {
+                const values = {
+                    'general': 1000,
+                    'chariot': 90,
+                    'horse': 40,
+                    'cannon': 45,
+                    'elephant': 20,
+                    'advisor': 20,
+                    'pawn': 10
+                };
+                return values[type] || 0;
+            }
+
+            /**
+             * 解析大模型响应
+             * @param {string} content - API响应内容
+             * @returns {Object} 走法对象
+             */
+            parseLLMResponse(content) {
+                console.log('开始解析响应内容:', content);
+                
+                // 清理内容，移除markdown代码块标记
+                let cleanContent = content.trim();
+                if (cleanContent.startsWith('```json')) {
+                    cleanContent = cleanContent.replace(/```json\n?/, '').replace(/```$/, '').trim();
+                } else if (cleanContent.startsWith('```')) {
+                    cleanContent = cleanContent.replace(/```\n?/, '').replace(/```$/, '').trim();
+                }
+                
+                try {
+                    // 尝试直接解析JSON
+                    const move = JSON.parse(cleanContent);
+                    if (move.from && move.to && 
+                        typeof move.from.row === 'number' && 
+                        typeof move.from.col === 'number' &&
+                        typeof move.to.row === 'number' && 
+                        typeof move.to.col === 'number') {
+                        console.log('直接解析JSON成功');
+                        return move;
+                    }
+                } catch (e) {
+                    console.log('直接解析JSON失败，尝试提取JSON块');
+                    
+                    // 尝试从文本中提取JSON块（包括嵌套的大括号）
+                    const jsonRegex = /\{[\s\S]*?"from"[\s\S]*?"to"[\s\S]*?\}/;
+                    const jsonMatch = cleanContent.match(jsonRegex);
+                    
+                    if (jsonMatch) {
+                        try {
+                            console.log('提取到的JSON字符串:', jsonMatch[0]);
+                            const move = JSON.parse(jsonMatch[0]);
+                            if (move.from && move.to &&
+                                typeof move.from.row === 'number' && 
+                                typeof move.from.col === 'number' &&
+                                typeof move.to.row === 'number' && 
+                                typeof move.to.col === 'number') {
+                                console.log('提取JSON块解析成功');
+                                return move;
+                            }
+                        } catch (e2) {
+                            console.error('提取JSON块解析失败:', e2);
+                        }
+                    }
+                    
+                    // 尝试使用正则表达式提取坐标
+                    console.log('尝试使用正则表达式提取坐标');
+                    const coordMatch = cleanContent.match(/["']?from["']?\s*[:：]\s*\{\s*["']?row["']?\s*[:：]\s*(\d+)\s*,\s*["']?col["']?\s*[:：]\s*(\d+)\s*\}[\s\S]*?["']?to["']?\s*[:：]\s*\{\s*["']?row["']?\s*[:：]\s*(\d+)\s*,\s*["']?col["']?\s*[:：]\s*(\d+)\s*\}/i);
+                    
+                    if (coordMatch) {
+                        const move = {
+                            from: {
+                                row: parseInt(coordMatch[1]),
+                                col: parseInt(coordMatch[2])
+                            },
+                            to: {
+                                row: parseInt(coordMatch[3]),
+                                col: parseInt(coordMatch[4])
+                            }
+                        };
+                        console.log('正则表达式提取坐标成功:', move);
+                        return move;
+                    }
+                }
+                
+                console.error('所有解析方法都失败');
+                return null;
+            }
+
+            /**
+             * 使用大模型获取走法（带重试）
+             * @returns {Promise<Object>} 走法对象
+             */
+            async getLLMMove() {
+                // 尝试3次
+                for (let i = 0; i < 3; i++) {
+                    const move = await this.callLLMForMove();
+                    if (move && this.isValidMove(move.from.row, move.from.col, move.to.row, move.to.col)) {
+                        return move;
+                    }
+                    console.log(`大模型返回无效走法，重试 ${i + 1}/3`);
+                }
+                return null;
+            }
+
+            /**
+             * 设置游戏模式
+             * @param {string} mode - 'normal' 或 'endgame'
+             */
+            setMode(mode) {
+                this.gameMode = mode;
+                this.selectedEndgame = 'random'; // 重置残局选择
+                
+                // 更新模式按钮状态
+                document.querySelectorAll('#mode-section .diff-btn').forEach(btn => {
+                    btn.classList.remove('active');
+                });
+                document.getElementById(`btn-${mode}`).classList.add('active');
+                
+                // 显示/隐藏残局选择器
+                const endgameSelector = document.getElementById('endgame-selector');
+                const endgameDesc = document.getElementById('endgame-desc');
+                if (mode === 'endgame') {
+                    endgameSelector.style.display = 'block';
+                    document.getElementById('endgameSelect').value = 'random';
+                    endgameDesc.textContent = '随机选择一个经典残局';
+                } else {
+                    endgameSelector.style.display = 'none';
+                    endgameDesc.textContent = '';
+                }
+            }
+
+            /**
+             * 选择具体残局
+             * @param {string} endgameKey - 残局键名
+             */
+            selectEndgame(endgameKey) {
+                this.selectedEndgame = endgameKey;
+                const endgameDesc = document.getElementById('endgame-desc');
+                
+                if (endgameKey === 'random') {
+                    endgameDesc.textContent = '随机选择一个经典残局';
+                } else if (this.endgames[endgameKey]) {
+                    endgameDesc.textContent = this.endgames[endgameKey].description;
+                }
+            }
+
+            /**
+             * 初始化残局棋盘
+             * @param {string} endgameKey - 残局类型
+             */
+            initEndgame(endgameKey) {
+                const endgame = this.endgames[endgameKey];
+                if (!endgame) return false;
+                
+                this.board = Array(10).fill(null).map(() => Array(9).fill(null));
+                
+                // 放置残局棋子
+                for (const piece of endgame.pieces) {
+                    this.board[piece.row][piece.col] = {
+                        type: piece.type,
+                        color: piece.color
+                    };
+                }
+                
+                this.currentEndgame = endgame;
+                this.currentPlayer = endgame.firstPlayer;
+                
+                return true;
+            }
+
+            /**
+             * 随机选择一个残局
+             * @returns {string} 残局key
+             */
+            getRandomEndgame() {
+                const keys = Object.keys(this.endgames);
+                return keys[Math.floor(Math.random() * keys.length)];
+            }
+
+            start() {
+                this.gameState = 'playing';
+                this.moveHistory = [];
+                this.capturedPieces = { red: [], black: [] };
+                this.moveCount = 0;
+                this.startTime = Date.now();
+                
+                if (this.gameMode === 'endgame') {
+                    // 残局模式
+                    let endgameKey;
+                    if (this.selectedEndgame && this.selectedEndgame !== 'random') {
+                        endgameKey = this.selectedEndgame;
+                    } else {
+                        endgameKey = this.getRandomEndgame();
+                    }
+                    this.initEndgame(endgameKey);
+                    this.showMessage(`残局: ${this.endgames[endgameKey].name}`);
+                } else {
+                    // 正常模式
+                    this.initBoard();
+                    this.currentPlayer = 'red';
+                    this.showMessage('对局开始！红方先行');
+                }
+                
+                this.renderBoard();
+                this.updateTurnDisplay();
+                this.updateCapturedDisplay();
+                this.startTimer();
+                
+                this.playSound('start');
+            }
+
+            undo() {
+                if (this.moveHistory.length === 0 || this.gameState !== 'playing') {
+                    this.showMessage('无法悔棋！');
+                    return;
+                }
+                
+                for (let i = 0; i < 2; i++) {
+                    if (this.moveHistory.length === 0) break;
+                    
+                    const lastMove = this.moveHistory.pop();
+                    this.board[lastMove.from.row][lastMove.from.col] = lastMove.piece;
+                    this.board[lastMove.to.row][lastMove.to.col] = lastMove.captured;
+                    
+                    if (lastMove.captured) {
+                        const index = this.capturedPieces[lastMove.player].indexOf(lastMove.captured);
+                        if (index > -1) {
+                            this.capturedPieces[lastMove.player].splice(index, 1);
+                        }
+                    }
+                }
+                
+                this.currentPlayer = 'red';
+                this.selectedPiece = null;
+                this.clearHighlights();
+                this.renderBoard();
+                this.updateTurnDisplay();
+                this.updateCapturedDisplay();
+                this.moveCount = Math.max(0, this.moveCount - 2);
+                document.getElementById('moveCount').textContent = this.moveCount;
+                
+                this.showMessage('已悔棋');
+            }
+
+            /**
+             * 获取AI提示
+             * 分析当前局面并给出最佳走法建议
+             */
+            getHint() {
+                if (this.gameState !== 'playing' || this.currentPlayer !== 'red') {
+                    this.showMessage('请等待您的回合！');
+                    return;
+                }
+
+                const hintSection = document.getElementById('hintSection');
+                const hintContent = document.getElementById('hintContent');
+                
+                hintSection.style.display = 'block';
+                hintContent.innerHTML = '<div style="color: #ffd700;">🤔 AI正在分析局面...</div>';
+
+                // 使用setTimeout让UI有时间更新
+                setTimeout(() => {
+                    const hint = this.analyzePosition();
+                    this.displayHint(hint);
+                }, 100);
+            }
+
+            /**
+             * 分析当前局面
+             * @returns {Object} 包含最佳走法和分析结果
+             */
+            analyzePosition() {
+                // 获取所有可能的走法
+                const allMoves = this.getAllMoves('red');
+                
+                if (allMoves.length === 0) {
+                    return {
+                        move: null,
+                        analysis: '当前无可用走法',
+                        score: 0
+                    };
+                }
+
+                // 评估每个走法
+                const evaluatedMoves = allMoves.map(move => {
+                    const score = this.evaluateMove(move);
+                    return { ...move, score };
+                });
+
+                // 按分数排序
+                evaluatedMoves.sort((a, b) => b.score - a.score);
+
+                // 选择最佳走法
+                const bestMove = evaluatedMoves[0];
+                
+                // 生成分析文本
+                const analysis = this.generateAnalysis(bestMove, evaluatedMoves);
+
+                return {
+                    move: bestMove,
+                    analysis: analysis,
+                    alternatives: evaluatedMoves.slice(1, 3),
+                    score: bestMove.score
+                };
+            }
+
+            /**
+             * 评估一个走法的分数
+             * @param {Object} move - 走法对象
+             * @returns {number} 分数
+             */
+            evaluateMove(move) {
+                let score = 0;
+                const piece = this.board[move.from.row][move.from.col];
+                const targetPiece = this.board[move.to.row][move.to.col];
+
+                // 吃子得分
+                if (targetPiece) {
+                    score += this.pieces[targetPiece.color][targetPiece.type].value * 10;
+                }
+
+                // 模拟走法
+                const originalPiece = this.board[move.from.row][move.from.col];
+                const capturedPiece = this.board[move.to.row][move.to.col];
+                
+                this.board[move.to.row][move.to.col] = originalPiece;
+                this.board[move.from.row][move.from.col] = null;
+
+                // 检查是否将军
+                if (this.isCheck('black')) {
+                    score += 500;
+                    if (this.isCheckmate('black')) {
+                        score += 10000;
+                    }
+                }
+
+                // 检查是否被将军
+                if (this.isCheck('red')) {
+                    score -= 1000;
+                }
+
+                // 位置评估
+                score += this.evaluatePosition(move.to.row, move.to.col, piece);
+
+                // 恢复棋盘
+                this.board[move.from.row][move.from.col] = originalPiece;
+                this.board[move.to.row][move.to.col] = capturedPiece;
+
+                // 添加随机性使提示更自然
+                score += Math.random() * 50;
+
+                return score;
+            }
+
+            /**
+             * 评估位置价值
+             * @param {number} row - 行
+             * @param {number} col - 列
+             * @param {Object} piece - 棋子
+             * @returns {number} 位置分数
+             */
+            evaluatePosition(row, col, piece) {
+                let score = 0;
+
+                // 控制中心区域
+                if (col >= 3 && col <= 5) {
+                    score += 20;
+                }
+
+                // 过河加分（兵卒）
+                if (piece.type === 'pawn' && row < 5) {
+                    score += 30;
+                    // 兵卒过河后向前加分
+                    score += (5 - row) * 10;
+                }
+
+                // 车控制中路
+                if (piece.type === 'rook' && col === 4) {
+                    score += 50;
+                }
+
+                // 马跳中心
+                if (piece.type === 'horse' && row >= 3 && row <= 6 && col >= 2 && col <= 6) {
+                    score += 30;
+                }
+
+                // 炮在有利位置
+                if (piece.type === 'cannon' && row >= 2 && row <= 7) {
+                    score += 25;
+                }
+
+                // 将/帅安全评估
+                if (piece.type === 'king') {
+                    // 保持在中路
+                    if (col === 4) {
+                        score += 100;
+                    }
+                }
+
+                return score;
+            }
+
+            /**
+             * 生成分析文本
+             * @param {Object} bestMove - 最佳走法
+             * @param {Array} alternatives - 其他选择
+             * @returns {string} 分析文本
+             */
+            generateAnalysis(bestMove, alternatives) {
+                const piece = this.board[bestMove.from.row][bestMove.from.col];
+                const targetPiece = this.board[bestMove.to.row][bestMove.to.col];
+                
+                const pieceName = this.pieces[piece.color][piece.type].name;
+                const fromPos = this.getPositionName(bestMove.from.row, bestMove.from.col);
+                const toPos = this.getPositionName(bestMove.to.row, bestMove.to.col);
+
+                let analysis = '';
+
+                // 判断走法类型
+                if (targetPiece) {
+                    const targetName = this.pieces[targetPiece.color][targetPiece.type].name;
+                    analysis += `建议吃子：用${pieceName}吃掉对方的${targetName}。`;
+                } else if (bestMove.score > 400) {
+                    analysis += `建议将军：${pieceName}从${fromPos}移动到${toPos}，可以将军！`;
+                } else if (bestMove.score > 200) {
+                    analysis += `积极进攻：${pieceName}前进到${toPos}，威胁对方阵地。`;
+                } else if (bestMove.score > 100) {
+                    analysis += `稳固防守：调整${pieceName}位置到${toPos}，加强防御。`;
+                } else {
+                    analysis += `建议走法：${pieceName}从${fromPos}移动到${toPos}。`;
+                }
+
+                // 添加战术说明
+                if (alternatives.length > 0 && alternatives[0].score > bestMove.score * 0.8) {
+                    analysis += ' 还有其他可行选择，请根据整体局势判断。';
+                }
+
+                return analysis;
+            }
+
+            /**
+             * 获取位置名称（如"五路"、"河界"等）
+             * @param {number} row - 行
+             * @param {number} col - 列
+             * @returns {string} 位置名称
+             */
+            getPositionName(row, col) {
+                const colNames = ['九', '八', '七', '六', '五', '四', '三', '二', '一'];
+                const rowNames = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10'];
+                
+                let name = colNames[col] + '路';
+                
+                if (row === 4 || row === 5) {
+                    name += '（河界）';
+                } else if (row < 5) {
+                    name += '（黑方）' + rowNames[row];
+                } else {
+                    name += '（红方）' + rowNames[row];
+                }
+                
+                return name;
+            }
+
+            /**
+             * 显示提示
+             * @param {Object} hint - 提示对象
+             */
+            displayHint(hint) {
+                const hintContent = document.getElementById('hintContent');
+                
+                if (!hint.move) {
+                    hintContent.innerHTML = '<div style="color: #ff6b6b;">⚠️ 当前无可用走法</div>';
+                    return;
+                }
+
+                const piece = this.board[hint.move.from.row][hint.move.from.col];
+                const pieceName = this.pieces[piece.color][piece.type].name;
+                const fromPos = this.getPositionName(hint.move.from.row, hint.move.from.col);
+                const toPos = this.getPositionName(hint.move.to.row, hint.move.to.col);
+
+                let html = `
+                    <div class="hint-move">
+                        <strong>💡 推荐走法：</strong><br>
+                        ${pieceName}：${fromPos} → ${toPos}
+                    </div>
+                    <div class="hint-analysis">
+                        ${hint.analysis}
+                    </div>
+                `;
+
+                // 显示其他选择
+                if (hint.alternatives && hint.alternatives.length > 0) {
+                    html += '<div style="margin-top: 10px; color: #888; font-size: 12px;">其他可行选择：</div>';
+                    hint.alternatives.forEach((alt, index) => {
+                        const altPiece = this.board[alt.from.row][alt.from.col];
+                        const altPieceName = this.pieces[altPiece.color][altPiece.type].name;
+                        const altFromPos = this.getPositionName(alt.from.row, alt.from.col);
+                        const altToPos = this.getPositionName(alt.to.row, alt.to.col);
+                        html += `<div style="color: #aaa; font-size: 12px; margin: 4px 0;">${index + 2}. ${altPieceName}: ${altFromPos} → ${altToPos}</div>`;
+                    });
+                }
+
+                hintContent.innerHTML = html;
+
+                // 在棋盘上高亮提示的走法
+                this.highlightHintMove(hint.move);
+            }
+
+            /**
+             * 高亮提示的走法
+             * @param {Object} move - 走法
+             */
+            highlightHintMove(move) {
+                // 清除之前的高亮
+                this.clearHighlights();
+
+                // 高亮起点
+                const fromEl = document.querySelector(`[data-row="${move.from.row}"][data-col="${move.from.col}"]`);
+                if (fromEl) {
+                    fromEl.classList.add('hint-from');
+                }
+
+                // 高亮终点
+                const toEl = document.querySelector(`[data-row="${move.to.row}"][data-col="${move.to.col}"]`);
+                if (toEl) {
+                    toEl.classList.add('hint-to');
+                }
+
+                // 3秒后清除高亮
+                setTimeout(() => {
+                    this.clearHighlights();
+                }, 3000);
+            }
+
+            restart() {
+                this.stopTimer();
+                this.gameState = 'idle';
+                this.currentPlayer = 'red';
+                this.selectedPiece = null;
+                this.moveHistory = [];
+                this.capturedPieces = { red: [], black: [] };
+                this.moveCount = 0;
+                
+                this.initBoard();
+                this.renderBoard();
+                this.clearHighlights();
+                this.updateTurnDisplay();
+                this.updateCapturedDisplay();
+                document.getElementById('moveCount').textContent = '0';
+                document.getElementById('gameTime').textContent = '00:00';
+                
+                this.showMessage('已重新开始');
+            }
+
+            gameOver(winner) {
+                this.gameState = 'ended';
+                this.stopTimer();
+                this.gameCount++;
+                
+                if (winner === 'red') {
+                    this.winCount++;
+                    this.playSound('win');
+                } else {
+                    this.playSound('lose');
+                }
+                
+                const winRate = Math.round((this.winCount / this.gameCount) * 100);
+                document.getElementById('gameCount').textContent = this.gameCount;
+                document.getElementById('winRate').textContent = winRate + '%';
+                
+                this.showGameOverModal(winner);
+            }
+
+            showGameOverModal(winner) {
+                const modal = document.createElement('div');
+                modal.className = 'game-over-modal';
+                modal.innerHTML = `
+                    <div class="game-over-content">
+                        <div class="game-over-title">🏆 对局结束</div>
+                        <div class="winner-text">${winner === 'red' ? '红方胜利！' : '黑方胜利！'}</div>
+                        <div class="game-over-message">
+                            ${winner === 'red' ? '恭喜你战胜了AI！' : '不要气馁，再试一次！'}
+                        </div>
+                        <button class="control-btn btn-primary" onclick="this.closest('.game-over-modal').remove()" style="margin-top: 20px;">
+                            确定
+                        </button>
+                    </div>
+                `;
+                document.body.appendChild(modal);
+            }
+
+            updateTurnDisplay() {
+                const turnEl = document.getElementById('currentTurn');
+                turnEl.textContent = this.currentPlayer === 'red' ? '红方' : '黑方';
+                turnEl.className = `turn-value turn-${this.currentPlayer}`;
+            }
+
+            updateCapturedDisplay() {
+                const redContainer = document.getElementById('capturedByRed');
+                const blackContainer = document.getElementById('capturedByBlack');
+                
+                redContainer.innerHTML = this.capturedPieces.red.map(p => 
+                    `<div class="captured-piece piece-black">${this.pieces.black[p.type].name}</div>`
+                ).join('');
+                
+                blackContainer.innerHTML = this.capturedPieces.black.map(p => 
+                    `<div class="captured-piece piece-red">${this.pieces.red[p.type].name}</div>`
+                ).join('');
+            }
+
+            startTimer() {
+                this.stopTimer();
+                this.timerInterval = setInterval(() => {
+                    const elapsed = Math.floor((Date.now() - this.startTime) / 1000);
+                    const minutes = Math.floor(elapsed / 60).toString().padStart(2, '0');
+                    const seconds = (elapsed % 60).toString().padStart(2, '0');
+                    document.getElementById('gameTime').textContent = `${minutes}:${seconds}`;
+                }, 1000);
+            }
+
+            stopTimer() {
+                if (this.timerInterval) {
+                    clearInterval(this.timerInterval);
+                    this.timerInterval = null;
+                }
+            }
+
+            showMessage(text) {
+                const msg = document.createElement('div');
+                msg.className = 'game-message';
+                msg.textContent = text;
+                document.body.appendChild(msg);
+                
+                setTimeout(() => msg.remove(), 2000);
+            }
+        }
+
+        function toggleSound() {
+            const isEnabled = soundManager.toggle();
+            const icon = document.getElementById('soundIcon');
+            const text = document.getElementById('soundText');
+            
+            if (isEnabled) {
+                icon.textContent = '🔊';
+                text.textContent = '音效开启';
+            } else {
+                icon.textContent = '🔇';
+                text.textContent = '音效关闭';
+            }
+        }
+
+        /**
+         * 切换区域折叠/展开状态
+         * @param {string} sectionId - 区域ID
+         */
+        function toggleSection(sectionId) {
+            const section = document.getElementById(sectionId);
+            if (!section) return;
+            
+            const title = section.querySelector('.section-title');
+            const content = section.querySelector('.section-content');
+            
+            if (title && content) {
+                title.classList.toggle('collapsed');
+                content.classList.toggle('collapsed');
+                
+                // 保存折叠状态到localStorage
+                const isCollapsed = content.classList.contains('collapsed');
+                localStorage.setItem(`section_${sectionId}_collapsed`, isCollapsed);
+            }
+        }
+
+        /**
+         * 恢复所有区域的折叠状态
+         */
+        function restoreSectionStates() {
+            const sections = ['difficulty-section', 'mode-section', 'control-section', 'api-section', 'info-section', 'captured-section'];
+            
+            sections.forEach(sectionId => {
+                const isCollapsed = localStorage.getItem(`section_${sectionId}_collapsed`);
+                if (isCollapsed === 'true') {
+                    const section = document.getElementById(sectionId);
+                    if (section) {
+                        const title = section.querySelector('.section-title');
+                        const content = section.querySelector('.section-content');
+                        if (title && content) {
+                            title.classList.add('collapsed');
+                            content.classList.add('collapsed');
+                        }
+                    }
+                }
+            });
+        }
+
+        // 页面加载完成后恢复折叠状态
+        document.addEventListener('DOMContentLoaded', restoreSectionStates);
+
+        const game = new ChineseChess();
+    </script>
+</body>
+</html>

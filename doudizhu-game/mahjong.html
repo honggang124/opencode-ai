@@ -1,0 +1,1852 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>四川麻将 - 血战到底</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            overflow: hidden;
+            color: white;
+        }
+        
+        .game-container {
+            width: 100vw;
+            height: 100vh;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .game-header {
+            height: 60px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(0, 0, 0, 0.4);
+            padding: 0 20px;
+            border-bottom: 2px solid #d4af37;
+        }
+        
+        .game-header h1 {
+            font-size: 24px;
+            color: #d4af37;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+        }
+        
+        .header-info {
+            display: flex;
+            gap: 20px;
+            align-items: center;
+        }
+        
+        .info-item {
+            background: rgba(212, 175, 55, 0.2);
+            padding: 5px 15px;
+            border-radius: 20px;
+            border: 1px solid #d4af37;
+            font-size: 14px;
+        }
+        
+        .game-area {
+            flex: 1;
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        /* 麻将牌样式 */
+        .mahjong-table {
+            width: 90%;
+            height: 90%;
+            position: relative;
+            background: rgba(0, 50, 0, 0.3);
+            border-radius: 20px;
+            border: 3px solid #d4af37;
+        }
+        
+        .tile {
+            width: 40px;
+            height: 56px;
+            background: linear-gradient(145deg, #f5f5f5 0%, #e0e0e0 100%);
+            border-radius: 6px;
+            border: 1px solid #ccc;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            position: relative;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.3);
+            user-select: none;
+        }
+        
+        .tile:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.4);
+        }
+        
+        .tile.selected {
+            transform: translateY(-15px);
+            box-shadow: 0 8px 20px rgba(212, 175, 55, 0.6);
+            border: 2px solid #d4af37;
+        }
+        
+        .tile.disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        .tile-back {
+            background: linear-gradient(145deg, #2d5a3d 0%, #1a3d2e 100%);
+            border: 1px solid #1a3d2e;
+        }
+        
+        .tile-back::after {
+            content: '🀄';
+            font-size: 24px;
+            opacity: 0.3;
+        }
+        
+        .tile-suit {
+            font-size: 20px;
+            line-height: 1;
+        }
+        
+        .tile-number {
+            font-size: 16px;
+            font-weight: bold;
+            line-height: 1;
+            margin-top: 2px;
+        }
+        
+        .tile-wan { color: #8B4513; }
+        .tile-tong { color: #4169E1; }
+        .tile-tiao { color: #228B22; }
+        
+        /* 玩家区域 */
+        .player-area {
+            position: absolute;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        
+        .player-area.bottom {
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+        
+        .player-area.top {
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+        
+        .player-area.left {
+            left: 20px;
+            top: 50%;
+            transform: translateY(-50%) rotate(90deg);
+        }
+        
+        .player-area.right {
+            right: 20px;
+            top: 50%;
+            transform: translateY(-50%) rotate(-90deg);
+        }
+        
+        .player-info {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-bottom: 10px;
+            background: rgba(0, 0, 0, 0.6);
+            padding: 10px 20px;
+            border-radius: 10px;
+            border: 1px solid #d4af37;
+        }
+        
+        .player-avatar {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #d4af37 0%, #b8941f 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 24px;
+            margin-bottom: 5px;
+            border: 3px solid #fff;
+        }
+        
+        .player-name {
+            font-size: 14px;
+            font-weight: bold;
+        }
+        
+        .player-score {
+            font-size: 16px;
+            color: #ffd700;
+            margin-top: 5px;
+        }
+        
+        .player-missing-suit {
+            font-size: 12px;
+            color: #90EE90;
+            margin-top: 3px;
+        }
+        
+        .tiles-container {
+            display: flex;
+            gap: 3px;
+            flex-wrap: wrap;
+            justify-content: center;
+            max-width: 600px;
+        }
+        
+        /* 牌墙 */
+        .wall-area {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            display: grid;
+            grid-template-columns: repeat(18, 1fr);
+            gap: 2px;
+            padding: 20px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 10px;
+        }
+        
+        .wall-tile {
+            width: 30px;
+            height: 42px;
+            background: linear-gradient(145deg, #2d5a3d 0%, #1a3d2e 100%);
+            border-radius: 4px;
+            border: 1px solid #1a3d2e;
+        }
+        
+        .wall-count {
+            position: absolute;
+            top: -30px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.7);
+            padding: 5px 15px;
+            border-radius: 15px;
+            font-size: 14px;
+            color: #d4af37;
+        }
+        
+        /* 弃牌区 */
+        .discard-area {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            display: grid;
+            grid-template-columns: repeat(12, 1fr);
+            gap: 3px;
+            padding: 20px;
+            background: rgba(139, 69, 19, 0.2);
+            border-radius: 10px;
+            border: 2px dashed #d4af37;
+            max-width: 500px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        
+        /* 操作按钮 */
+        .controls {
+            position: absolute;
+            bottom: 180px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 10px;
+            z-index: 100;
+        }
+        
+        .btn {
+            padding: 12px 30px;
+            font-size: 16px;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #d4af37 0%, #b8941f 100%);
+            color: #1a1a2e;
+        }
+        
+        .btn-primary:hover {
+            transform: scale(1.05);
+            box-shadow: 0 5px 20px rgba(212, 175, 55, 0.5);
+        }
+        
+        .btn-success {
+            background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+            color: white;
+        }
+        
+        .btn-danger {
+            background: linear-gradient(135deg, #dc3545 0%, #fd7e14 100%);
+            color: white;
+        }
+        
+        .btn-warning {
+            background: linear-gradient(135deg, #ffc107 0%, #ff6b6b 100%);
+            color: #1a1a2e;
+        }
+        
+        .btn-info {
+            background: linear-gradient(135deg, #17a2b8 0%, #6f42c1 100%);
+            color: white;
+        }
+        
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        /* 弹窗 */
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        
+        .modal-content {
+            background: linear-gradient(145deg, #2a2a4a 0%, #1a1a2e 100%);
+            padding: 40px;
+            border-radius: 20px;
+            text-align: center;
+            max-width: 500px;
+            border: 2px solid #d4af37;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+        }
+        
+        .modal-content h2 {
+            margin-bottom: 20px;
+            color: #d4af37;
+            font-size: 28px;
+        }
+        
+        .modal-content p {
+            margin-bottom: 20px;
+            color: #ccc;
+            line-height: 1.6;
+        }
+        
+        .hidden {
+            display: none !important;
+        }
+        
+        /* 动画 */
+        @keyframes tileAppear {
+            0% {
+                opacity: 0;
+                transform: scale(0.8);
+            }
+            100% {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+        
+        .tile-appear {
+            animation: tileAppear 0.3s ease-out;
+        }
+        
+        @keyframes glow {
+            0%, 100% {
+                box-shadow: 0 0 5px #d4af37;
+            }
+            50% {
+                box-shadow: 0 0 20px #d4af37, 0 0 30px #d4af37;
+            }
+        }
+        
+        .glow {
+            animation: glow 2s infinite;
+        }
+        
+        /* 游戏状态 */
+        .game-status {
+            position: absolute;
+            top: 70px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.7);
+            padding: 10px 30px;
+            border-radius: 25px;
+            border: 1px solid #d4af37;
+            font-size: 16px;
+            color: #d4af37;
+            z-index: 50;
+        }
+        
+        /* 缺一门提示 */
+        .missing-suit-selector {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.95);
+            padding: 30px;
+            border-radius: 15px;
+            border: 2px solid #d4af37;
+            z-index: 200;
+        }
+        
+        .missing-suit-selector h3 {
+            color: #d4af37;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        
+        .suit-options {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+        }
+        
+        .suit-option {
+            width: 80px;
+            height: 100px;
+            border: 2px solid #666;
+            border-radius: 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            background: rgba(255, 255, 255, 0.1);
+        }
+        
+        .suit-option:hover {
+            border-color: #d4af37;
+            background: rgba(212, 175, 55, 0.2);
+        }
+        
+        .suit-option.selected {
+            border-color: #d4af37;
+            background: rgba(212, 175, 55, 0.3);
+            box-shadow: 0 0 20px rgba(212, 175, 55, 0.5);
+        }
+        
+        .suit-icon {
+            font-size: 40px;
+            margin-bottom: 10px;
+        }
+        
+        .suit-name {
+            font-size: 14px;
+            color: #ccc;
+        }
+        
+        /* 提示按钮 */
+        .rules-btn {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #d4af37 0%, #b8941f 100%);
+            border: none;
+            color: #1a1a2e;
+            font-size: 24px;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+            transition: all 0.3s;
+            z-index: 100;
+        }
+        
+        .rules-btn:hover {
+            transform: scale(1.1);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+        }
+        
+        /* 操作提示 */
+        .operation-hint {
+            position: absolute;
+            top: 120px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(212, 175, 55, 0.2);
+            border: 1px solid #d4af37;
+            padding: 8px 20px;
+            border-radius: 20px;
+            font-size: 14px;
+            color: #d4af37;
+            z-index: 50;
+        }
+        
+        /* 胡牌提示 */
+        .winning-hint {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: linear-gradient(135deg, #ffd700 0%, #ff6b35 100%);
+            color: #1a1a2e;
+            padding: 30px 50px;
+            border-radius: 20px;
+            font-size: 36px;
+            font-weight: bold;
+            z-index: 1000;
+            box-shadow: 0 10px 50px rgba(255, 215, 0, 0.5);
+            animation: winningPop 0.5s ease-out;
+        }
+        
+        @keyframes winningPop {
+            0% {
+                transform: translate(-50%, -50%) scale(0);
+            }
+            70% {
+                transform: translate(-50%, -50%) scale(1.1);
+            }
+            100% {
+                transform: translate(-50%, -50%) scale(1);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="game-header">
+            <div class="header-info">
+                <div class="info-item">🀄 四川麻将</div>
+                <div class="info-item" id="roundInfo">第 1 局</div>
+            </div>
+            <h1>血战到底</h1>
+            <div class="header-info">
+                <div class="info-item" id="wallCount">剩余: 84 张</div>
+                <button class="btn btn-primary" onclick="toggleSound()" style="padding: 8px 15px; font-size: 14px;">🔊</button>
+            </div>
+        </div>
+        
+        <div class="game-status" id="gameStatus">点击"开始游戏"开始</div>
+        <div class="operation-hint hidden" id="operationHint"></div>
+        
+        <div class="game-area">
+            <div class="mahjong-table">
+                <!-- 牌墙 -->
+                <div class="wall-area" id="wallArea">
+                    <div class="wall-count" id="wallTilesCount">84</div>
+                </div>
+                
+                <!-- 弃牌区 -->
+                <div class="discard-area hidden" id="discardArea"></div>
+                
+                <!-- 上方玩家 -->
+                <div class="player-area top" id="topPlayer">
+                    <div class="player-info">
+                        <div class="player-avatar">🤖</div>
+                        <div class="player-name">上家</div>
+                        <div class="player-score">0 分</div>
+                        <div class="player-missing-suit" id="topMissingSuit"></div>
+                    </div>
+                    <div class="tiles-container" id="topTiles"></div>
+                </div>
+                
+                <!-- 左方玩家 -->
+                <div class="player-area left" id="leftPlayer">
+                    <div class="player-info">
+                        <div class="player-avatar">🤖</div>
+                        <div class="player-name">左家</div>
+                        <div class="player-score">0 分</div>
+                        <div class="player-missing-suit" id="leftMissingSuit"></div>
+                    </div>
+                    <div class="tiles-container" id="leftTiles"></div>
+                </div>
+                
+                <!-- 右方玩家 -->
+                <div class="player-area right" id="rightPlayer">
+                    <div class="player-info">
+                        <div class="player-avatar">🤖</div>
+                        <div class="player-name">右家</div>
+                        <div class="player-score">0 分</div>
+                        <div class="player-missing-suit" id="rightMissingSuit"></div>
+                    </div>
+                    <div class="tiles-container" id="rightTiles"></div>
+                </div>
+                
+                <!-- 下方玩家（用户） -->
+                <div class="player-area bottom" id="bottomPlayer">
+                    <div class="player-info">
+                        <div class="player-avatar">👤</div>
+                        <div class="player-name">玩家</div>
+                        <div class="player-score" id="playerScore">0 分</div>
+                        <div class="player-missing-suit" id="bottomMissingSuit"></div>
+                    </div>
+                    <div class="tiles-container" id="bottomTiles"></div>
+                </div>
+                
+                <!-- 操作按钮 -->
+                <div class="controls" id="controls">
+                    <button class="btn btn-primary" onclick="game.start()">开始游戏</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 选择缺一门弹窗 -->
+    <div class="modal hidden" id="missingSuitModal">
+        <div class="modal-content">
+            <h2>请选择缺一门</h2>
+            <p>四川麻将必须缺一门，请选择你要舍弃的花色</p>
+            <div class="suit-options">
+                <div class="suit-option" onclick="game.selectMissingSuit('wan')">
+                    <div class="suit-icon" style="color: #8B4513;">萬</div>
+                    <div class="suit-name">万</div>
+                </div>
+                <div class="suit-option" onclick="game.selectMissingSuit('tong')">
+                    <div class="suit-icon" style="color: #4169E1;">筒</div>
+                    <div class="suit-name">筒</div>
+                </div>
+                <div class="suit-option" onclick="game.selectMissingSuit('tiao')">
+                    <div class="suit-icon" style="color: #228B22;">条</div>
+                    <div class="suit-name">条</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 游戏规则弹窗 -->
+    <div class="modal hidden" id="rulesModal">
+        <div class="modal-content">
+            <h2>🀄 四川麻将规则</h2>
+            <div style="text-align: left; margin: 20px 0; color: #ccc; line-height: 1.8;">
+                <h3 style="color: #d4af37; margin: 15px 0 10px 0;">基本规则</h3>
+                <ul style="margin-left: 20px;">
+                    <li>使用108张牌（万、筒、条各1-9，各4张）</li>
+                    <li>必须<b style="color: #ffd700;">缺一门</b>（手牌最多两种花色）</li>
+                    <li>可碰、杠，不能吃</li>
+                    <li>可以点炮胡和自摸</li>
+                </ul>
+                
+                <h3 style="color: #d4af37; margin: 15px 0 10px 0;">血战到底</h3>
+                <ul style="margin-left: 20px;">
+                    <li>一家胡牌后，游戏继续</li>
+                    <li>已胡牌玩家不再参与</li>
+                    <li>直到流局或三家胡牌</li>
+                </ul>
+                
+                <h3 style="color: #d4af37; margin: 15px 0 10px 0;">刮风下雨</h3>
+                <ul style="margin-left: 20px;">
+                    <li><b>明杠：</b>+1分（被杠者出）</li>
+                    <li><b>暗杠：</b>+2分（其他三家各出）</li>
+                    <li><b>加杠：</b>+1分（被碰者出）</li>
+                </ul>
+                
+                <h3 style="color: #d4af37; margin: 15px 0 10px 0;">计分</h3>
+                <ul style="margin-left: 20px;">
+                    <li><b>平胡：</b>1分</li>
+                    <li><b>对对胡：</b>2分</li>
+                    <li><b>清一色：</b>4分</li>
+                    <li><b>七对：</b>4分</li>
+                    <li><b>带幺九：</b>4分</li>
+                    <li><b>自摸：</b>分数×2</li>
+                </ul>
+            </div>
+            <button class="btn btn-primary" onclick="closeRules()">关闭</button>
+        </div>
+    </div>
+    
+    <!-- 游戏结束弹窗 -->
+    <div class="modal hidden" id="gameOverModal">
+        <div class="modal-content">
+            <h2 id="gameOverTitle">本局结束</h2>
+            <div id="gameOverContent" style="margin: 20px 0; text-align: left;"></div>
+            <button class="btn btn-primary" onclick="game.restart()">再来一局</button>
+        </div>
+    </div>
+    
+    <button class="rules-btn" onclick="showRules()" title="游戏规则">❓</button>
+
+    <script>
+        // 音效管理器
+        class SoundManager {
+            constructor() {
+                this.enabled = true;
+                this.audioContext = null;
+                this.volume = 0.5;
+                this.init();
+            }
+            
+            init() {
+                try {
+                    this.audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                } catch (e) {
+                    console.warn('Web Audio API not supported');
+                }
+            }
+            
+            play(type) {
+                if (!this.enabled || !this.audioContext) return;
+                
+                if (this.audioContext.state === 'suspended') {
+                    this.audioContext.resume();
+                }
+                
+                switch (type) {
+                    case 'select':
+                        this.playTone(600, 0.05, 'sine');
+                        break;
+                    case 'deal':
+                        this.playTone(400, 0.05, 'sine');
+                        break;
+                    case 'draw':
+                        this.playTone(500, 0.08, 'sine');
+                        break;
+                    case 'discard':
+                        this.playDealSound();
+                        break;
+                    case 'peng':
+                        this.playTone(523.25, 0.15, 'square');
+                        setTimeout(() => this.playTone(659.25, 0.15, 'square'), 100);
+                        break;
+                    case 'gang':
+                        this.playTone(523.25, 0.2, 'sawtooth');
+                        setTimeout(() => this.playTone(659.25, 0.2, 'sawtooth'), 100);
+                        setTimeout(() => this.playTone(783.99, 0.3, 'sawtooth'), 200);
+                        break;
+                    case 'hu':
+                        this.playWinSound();
+                        break;
+                    case 'win':
+                        this.playWinSound();
+                        break;
+                    case 'start':
+                        this.playStartSound();
+                        break;
+                }
+            }
+            
+            playTone(frequency, duration, type = 'sine') {
+                const oscillator = this.audioContext.createOscillator();
+                const gainNode = this.audioContext.createGain();
+                
+                oscillator.connect(gainNode);
+                gainNode.connect(this.audioContext.destination);
+                
+                oscillator.frequency.value = frequency;
+                oscillator.type = type;
+                
+                gainNode.gain.setValueAtTime(this.volume * 0.3, this.audioContext.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, this.audioContext.currentTime + duration);
+                
+                oscillator.start(this.audioContext.currentTime);
+                oscillator.stop(this.audioContext.currentTime + duration);
+            }
+            
+            playDealSound() {
+                const duration = 0.08;
+                const oscillator = this.audioContext.createOscillator();
+                const gainNode = this.audioContext.createGain();
+                
+                oscillator.connect(gainNode);
+                gainNode.connect(this.audioContext.destination);
+                
+                oscillator.frequency.setValueAtTime(300, this.audioContext.currentTime);
+                oscillator.frequency.exponentialRampToValueAtTime(200, this.audioContext.currentTime + duration);
+                oscillator.type = 'sine';
+                
+                gainNode.gain.setValueAtTime(this.volume * 0.3, this.audioContext.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, this.audioContext.currentTime + duration);
+                
+                oscillator.start(this.audioContext.currentTime);
+                oscillator.stop(this.audioContext.currentTime + duration);
+            }
+            
+            playWinSound() {
+                const notes = [523.25, 659.25, 783.99, 1046.50, 1318.51];
+                notes.forEach((freq, i) => {
+                    setTimeout(() => {
+                        const oscillator = this.audioContext.createOscillator();
+                        const gainNode = this.audioContext.createGain();
+                        oscillator.connect(gainNode);
+                        gainNode.connect(this.audioContext.destination);
+                        oscillator.frequency.value = freq;
+                        oscillator.type = 'sine';
+                        gainNode.gain.setValueAtTime(this.volume * 0.4, this.audioContext.currentTime);
+                        gainNode.gain.exponentialRampToValueAtTime(0.01, this.audioContext.currentTime + 0.3);
+                        oscillator.start(this.audioContext.currentTime);
+                        oscillator.stop(this.audioContext.currentTime + 0.3);
+                    }, i * 120);
+                });
+            }
+            
+            playStartSound() {
+                const notes = [523.25, 659.25, 783.99, 1046.50];
+                notes.forEach((freq, i) => {
+                    setTimeout(() => {
+                        this.playTone(freq, 0.2, 'sine');
+                    }, i * 80);
+                });
+            }
+            
+            toggle() {
+                this.enabled = !this.enabled;
+                return this.enabled;
+            }
+        }
+        
+        const soundManager = new SoundManager();
+        
+        // 四川麻将游戏类
+        class SichuanMahjong {
+            constructor() {
+                this.players = [
+                    { id: 0, name: '玩家', tiles: [], isAI: false, score: 0, missingSuit: null, hasHu: false, gangTiles: [] },
+                    { id: 1, name: '右家', tiles: [], isAI: true, score: 0, missingSuit: null, hasHu: false, gangTiles: [] },
+                    { id: 2, name: '上家', tiles: [], isAI: true, score: 0, missingSuit: null, hasHu: false, gangTiles: [] },
+                    { id: 3, name: '左家', tiles: [], isAI: true, score: 0, missingSuit: null, hasHu: false, gangTiles: [] }
+                ];
+                this.wall = [];
+                this.discardPile = [];
+                this.currentPlayer = 0;
+                this.dealer = 0;
+                this.round = 1;
+                this.gameState = 'idle';
+                this.selectedTile = null;
+                this.lastDiscard = null;
+                this.lastDiscardPlayer = null;
+                this.waitingForMissingSuit = false;
+                this.huPlayers = [];
+                
+                this.suits = {
+                    wan: { name: '万', symbol: '萬', color: '#8B4513', class: 'tile-wan' },
+                    tong: { name: '筒', symbol: '筒', color: '#4169E1', class: 'tile-tong' },
+                    tiao: { name: '条', symbol: '条', color: '#228B22', class: 'tile-tiao' }
+                };
+                
+                this.sound = soundManager;
+            }
+            
+            // 播放音效
+            playSound(type) {
+                if (this.sound) {
+                    this.sound.play(type);
+                }
+            }
+            
+            // 创建牌墙
+            createWall() {
+                const wall = [];
+                for (let suit in this.suits) {
+                    for (let num = 1; num <= 9; num++) {
+                        for (let i = 0; i < 4; i++) {
+                            wall.push({
+                                suit: suit,
+                                number: num,
+                                id: `${suit}_${num}_${i}`
+                            });
+                        }
+                    }
+                }
+                return this.shuffle(wall);
+            }
+            
+            // 洗牌
+            shuffle(wall) {
+                for (let i = wall.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [wall[i], wall[j]] = [wall[j], wall[i]];
+                }
+                return wall;
+            }
+            
+            // 开始游戏
+            start() {
+                this.reset();
+                this.gameState = 'dealing';
+                this.updateStatus('正在发牌...');
+                
+                // 播放开始音效
+                this.playSound('start');
+                
+                // 创建牌墙
+                this.wall = this.createWall();
+                
+                // 每人发13张牌
+                for (let player of this.players) {
+                    player.tiles = this.wall.splice(0, 13).sort((a, b) => {
+                        if (a.suit !== b.suit) {
+                            return Object.keys(this.suits).indexOf(a.suit) - Object.keys(this.suits).indexOf(b.suit);
+                        }
+                        return a.number - b.number;
+                    });
+                }
+                
+                this.render();
+                this.updateWallCount();
+                
+                // 显示缺一门选择（对玩家）
+                setTimeout(() => {
+                    this.waitingForMissingSuit = true;
+                    this.selectMissingSuitForAll();
+                }, 1000);
+            }
+            
+            // 为所有玩家选择缺一门
+            selectMissingSuitForAll() {
+                // AI自动选择
+                for (let player of this.players) {
+                    if (player.isAI) {
+                        player.missingSuit = this.aiSelectMissingSuit(player);
+                        this.updatePlayerMissingSuit(player);
+                    }
+                }
+                
+                // 玩家手动选择
+                const humanPlayer = this.players[0];
+                if (!humanPlayer.missingSuit) {
+                    document.getElementById('missingSuitModal').classList.remove('hidden');
+                    this.updateStatus('请选择缺一门');
+                }
+            }
+            
+            // 玩家选择缺一门
+            selectMissingSuit(suit) {
+                this.players[0].missingSuit = suit;
+                this.updatePlayerMissingSuit(this.players[0]);
+                document.getElementById('missingSuitModal').classList.add('hidden');
+                
+                // 检查是否所有玩家都选好了
+                if (this.players.every(p => p.missingSuit)) {
+                    this.waitingForMissingSuit = false;
+                    setTimeout(() => this.startRound(), 500);
+                }
+            }
+            
+            // AI选择缺一门（选择数量最少的花色）
+            aiSelectMissingSuit(player) {
+                const suitCount = {};
+                for (let suit in this.suits) {
+                    suitCount[suit] = player.tiles.filter(t => t.suit === suit).length;
+                }
+                
+                // 找出数量最少的花色
+                let minSuit = null;
+                let minCount = 14;
+                for (let suit in suitCount) {
+                    if (suitCount[suit] < minCount) {
+                        minCount = suitCount[suit];
+                        minSuit = suit;
+                    }
+                }
+                
+                return minSuit;
+            }
+            
+            // 更新玩家缺一门显示
+            updatePlayerMissingSuit(player) {
+                const suitNames = { wan: '万', tong: '筒', tiao: '条' };
+                const elementId = ['bottomMissingSuit', 'rightMissingSuit', 'topMissingSuit', 'leftMissingSuit'][player.id];
+                const element = document.getElementById(elementId);
+                if (element) {
+                    element.textContent = `缺 ${suitNames[player.missingSuit]}`;
+                }
+            }
+            
+            // 开始回合
+            startRound() {
+                this.gameState = 'playing';
+                this.currentPlayer = this.dealer;
+                this.updateStatus(`${this.players[this.currentPlayer].name}的回合`);
+                this.showOperationHint('摸牌或打牌');
+                this.playTurn();
+            }
+            
+            // 玩家回合
+            playTurn() {
+                const player = this.players[this.currentPlayer];
+                
+                if (player.hasHu) {
+                    // 已胡牌，跳过
+                    this.nextPlayer();
+                    return;
+                }
+                
+                if (player.isAI) {
+                    setTimeout(() => this.aiPlay(), 1500);
+                } else {
+                    this.showPlayerControls();
+                }
+            }
+            
+            // AI出牌
+            aiPlay() {
+                const player = this.players[this.currentPlayer];
+                
+                // 检查是否可以胡牌
+                if (this.canHu(player.tiles)) {
+                    this.handleHu(player);
+                    return;
+                }
+                
+                // 检查是否可以杠
+                const canGang = this.checkGang(player);
+                if (canGang && Math.random() < 0.7) {
+                    this.handleGang(player, canGang);
+                    return;
+                }
+                
+                // 检查是否可以碰（如果是别人打出的牌）
+                if (this.lastDiscard && this.lastDiscardPlayer !== player.id) {
+                    const canPeng = this.checkPeng(player, this.lastDiscard);
+                    if (canPeng && Math.random() < 0.6) {
+                        this.handlePeng(player, this.lastDiscard);
+                        return;
+                    }
+                }
+                
+                // 摸牌
+                if (this.wall.length > 0) {
+                    const newTile = this.drawTile(player);
+                    
+                    // 检查摸牌后是否可以胡
+                    if (this.canHu(player.tiles)) {
+                        this.handleHu(player, true);
+                        return;
+                    }
+                    
+                    // 检查摸牌后是否可以暗杠
+                    const canAnGang = this.checkAnGang(player);
+                    if (canAnGang && Math.random() < 0.5) {
+                        this.handleAnGang(player, canAnGang);
+                        return;
+                    }
+                }
+                
+                // 打出一张牌
+                const tileToDiscard = this.selectTileToDiscard(player);
+                this.discardTile(player, tileToDiscard);
+            }
+            
+            // 选择要打出的牌（AI策略）
+            selectTileToDiscard(player) {
+                // 优先打出缺门花色的牌
+                const missingSuitTiles = player.tiles.filter(t => t.suit === player.missingSuit);
+                if (missingSuitTiles.length > 0) {
+                    return missingSuitTiles[0];
+                }
+                
+                // 分析手牌，打出最不需要的牌
+                const tileValue = player.tiles.map(tile => {
+                    let value = 0;
+                    
+                    // 计算这张牌的相邻牌数量
+                    const sameSuitTiles = player.tiles.filter(t => t.suit === tile.suit);
+                    const hasAdjacent = sameSuitTiles.some(t => 
+                        Math.abs(t.number - tile.number) <= 2 && t !== tile
+                    );
+                    
+                    if (!hasAdjacent) {
+                        value += 5; // 孤张牌优先打
+                    }
+                    
+                    // 边张（1、9）价值低
+                    if (tile.number === 1 || tile.number === 9) {
+                        value += 3;
+                    }
+                    
+                    // 中间张价值高
+                    if (tile.number >= 4 && tile.number <= 6) {
+                        value -= 2;
+                    }
+                    
+                    return { tile, value };
+                });
+                
+                tileValue.sort((a, b) => b.value - a.value);
+                return tileValue[0].tile;
+            }
+            
+            // 检查是否可以胡牌
+            canHu(tiles) {
+                if (tiles.length !== 14 && tiles.length !== 11 && tiles.length !== 8 && tiles.length !== 5 && tiles.length !== 2) {
+                    return false;
+                }
+                
+                // 检查缺一门
+                const suits = new Set(tiles.map(t => t.suit));
+                if (suits.size > 2) return false;
+                
+                // 使用递归检查是否可以胡牌
+                return this.checkHuRecursive([...tiles]);
+            }
+            
+            // 递归检查胡牌
+            checkHuRecursive(tiles) {
+                if (tiles.length === 0) return true;
+                
+                // 检查七对
+                if (tiles.length === 14) {
+                    const pairs = this.findPairs(tiles);
+                    if (pairs.length === 7) {
+                        // 检查是否是七对
+                        const pairValues = pairs.map(p => `${p[0].suit}_${p[0].number}`);
+                        if (new Set(pairValues).size === 7) {
+                            return true;
+                        }
+                    }
+                }
+                
+                // 找将（对子）
+                const pairs = this.findPairs(tiles);
+                for (let pair of pairs) {
+                    const remaining = tiles.filter(t => !pair.includes(t));
+                    if (this.canFormSets(remaining)) {
+                        return true;
+                    }
+                }
+                
+                return false;
+            }
+            
+            // 检查剩余牌是否能组成刻子或顺子
+            canFormSets(tiles) {
+                if (tiles.length === 0) return true;
+                
+                // 尝试组成刻子（三张相同）
+                const first = tiles[0];
+                const sameTiles = tiles.filter(t => t.suit === first.suit && t.number === first.number);
+                if (sameTiles.length >= 3) {
+                    const remaining = tiles.filter(t => !sameTiles.slice(0, 3).includes(t));
+                    if (this.canFormSets(remaining)) return true;
+                }
+                
+                // 尝试组成顺子（连续三张）
+                if (first.number <= 7) {
+                    const needed = [
+                        first,
+                        tiles.find(t => t.suit === first.suit && t.number === first.number + 1),
+                        tiles.find(t => t.suit === first.suit && t.number === first.number + 2)
+                    ];
+                    if (needed.every(t => t)) {
+                        const remaining = tiles.filter(t => !needed.includes(t));
+                        if (this.canFormSets(remaining)) return true;
+                    }
+                }
+                
+                return false;
+            }
+            
+            // 找所有对子
+            findPairs(tiles) {
+                const pairs = [];
+                const processed = new Set();
+                
+                for (let i = 0; i < tiles.length; i++) {
+                    const key = `${tiles[i].suit}_${tiles[i].number}`;
+                    if (processed.has(key)) continue;
+                    
+                    const sameTiles = tiles.filter(t => t.suit === tiles[i].suit && t.number === tiles[i].number);
+                    if (sameTiles.length >= 2) {
+                        pairs.push(sameTiles.slice(0, 2));
+                        processed.add(key);
+                    }
+                }
+                
+                return pairs;
+            }
+            
+            // 检查是否可以碰
+            checkPeng(player, tile) {
+                const sameTiles = player.tiles.filter(t => t.suit === tile.suit && t.number === tile.number);
+                return sameTiles.length >= 2;
+            }
+            
+            // 处理碰
+            handlePeng(player, tile) {
+                // 移除手牌中的两张
+                const sameTiles = player.tiles.filter(t => t.suit === tile.suit && t.number === tile.number).slice(0, 2);
+                player.tiles = player.tiles.filter(t => !sameTiles.includes(t));
+                
+                // 添加到杠牌区
+                player.gangTiles.push([...sameTiles, tile]);
+                
+                // 播放碰音效
+                this.playSound('peng');
+                
+                this.showMessage(`${player.name} 碰!`);
+                this.render();
+                
+                // 碰后由该玩家继续出牌
+                this.currentPlayer = player.id;
+                this.playTurn();
+            }
+            
+            // 检查是否可以杠
+            checkGang(player) {
+                if (!this.lastDiscard || this.lastDiscardPlayer === player.id) return null;
+                
+                const sameTiles = player.tiles.filter(t => 
+                    t.suit === this.lastDiscard.suit && t.number === this.lastDiscard.number
+                );
+                
+                if (sameTiles.length >= 3) {
+                    return this.lastDiscard;
+                }
+                
+                return null;
+            }
+            
+            // 处理杠
+            handleGang(player, tile) {
+                // 移除手牌中的三张
+                const sameTiles = player.tiles.filter(t => t.suit === tile.suit && t.number === tile.number).slice(0, 3);
+                player.tiles = player.tiles.filter(t => !sameTiles.includes(t));
+                
+                // 添加到杠牌区
+                player.gangTiles.push([...sameTiles, tile]);
+                
+                // 播放杠音效
+                this.playSound('gang');
+                
+                // 计分（明杠）
+                const targetPlayer = this.players[this.lastDiscardPlayer];
+                player.score += 1;
+                targetPlayer.score -= 1;
+                this.updateScores();
+                
+                this.showMessage(`${player.name} 明杠! +1分`);
+                this.render();
+                
+                // 杠后补牌
+                if (this.wall.length > 0) {
+                    this.drawTile(player);
+                    this.currentPlayer = player.id;
+                    this.playTurn();
+                }
+            }
+            
+            // 检查是否可以暗杠
+            checkAnGang(player) {
+                const counts = {};
+                for (let tile of player.tiles) {
+                    const key = `${tile.suit}_${tile.number}`;
+                    counts[key] = (counts[key] || 0) + 1;
+                }
+                
+                for (let key in counts) {
+                    if (counts[key] === 4) {
+                        const [suit, number] = key.split('_');
+                        return { suit, number: parseInt(number) };
+                    }
+                }
+                
+                return null;
+            }
+            
+            // 处理暗杠
+            handleAnGang(player, gangInfo) {
+                const sameTiles = player.tiles.filter(t => 
+                    t.suit === gangInfo.suit && t.number === gangInfo.number
+                );
+                
+                player.tiles = player.tiles.filter(t => !sameTiles.includes(t));
+                player.gangTiles.push(sameTiles);
+                
+                // 播放杠音效
+                this.playSound('gang');
+                
+                // 计分（暗杠）
+                player.score += 6; // 其他三家各出2分
+                for (let p of this.players) {
+                    if (p.id !== player.id) {
+                        p.score -= 2;
+                    }
+                }
+                this.updateScores();
+                
+                this.showMessage(`${player.name} 暗杠! +6分`);
+                this.render();
+                
+                // 暗杠后补牌
+                if (this.wall.length > 0) {
+                    this.drawTile(player);
+                    this.currentPlayer = player.id;
+                    this.playTurn();
+                }
+            }
+            
+            // 处理胡牌
+            handleHu(player, isZimo = false) {
+                player.hasHu = true;
+                this.huPlayers.push(player);
+                
+                // 播放胡牌音效
+                this.playSound('hu');
+                
+                // 计算分数
+                let score = 1; // 基础分
+                
+                // 检查特殊牌型
+                const huType = this.checkHuType(player);
+                if (huType) {
+                    score = huType.score;
+                }
+                
+                // 自摸翻倍
+                if (isZimo) {
+                    score *= 2;
+                }
+                
+                // 计分
+                if (isZimo) {
+                    // 自摸：其他三家出分
+                    player.score += score * 3;
+                    for (let p of this.players) {
+                        if (p.id !== player.id) {
+                            p.score -= score;
+                        }
+                    }
+                } else {
+                    // 点炮：点炮者出分
+                    player.score += score;
+                    const targetPlayer = this.players[this.lastDiscardPlayer];
+                    targetPlayer.score -= score;
+                }
+                
+                this.updateScores();
+                
+                // 显示胡牌
+                let message = `${player.name} 胡了!`;
+                if (huType) {
+                    message += ` ${huType.name}`;
+                }
+                if (isZimo) {
+                    message += ' 自摸';
+                }
+                message += ` +${score}分`;
+                
+                this.showMessage(message);
+                this.showWinningEffect(player);
+                
+                // 检查是否结束
+                if (this.huPlayers.length >= 3 || this.wall.length === 0) {
+                    setTimeout(() => this.endGame(), 2000);
+                } else {
+                    this.nextPlayer();
+                }
+            }
+            
+            // 检查胡牌类型
+            checkHuType(player) {
+                const tiles = player.tiles;
+                
+                // 检查清一色
+                const suits = new Set(tiles.map(t => t.suit));
+                if (suits.size === 1) {
+                    return { name: '清一色', score: 4 };
+                }
+                
+                // 检查七对
+                if (tiles.length === 14) {
+                    const pairs = this.findPairs(tiles);
+                    if (pairs.length === 7) {
+                        return { name: '七对', score: 4 };
+                    }
+                }
+                
+                // 检查对对胡
+                if (this.isDuiDuiHu(tiles)) {
+                    return { name: '对对胡', score: 2 };
+                }
+                
+                return null;
+            }
+            
+            // 检查是否是对对胡
+            isDuiDuiHu(tiles) {
+                // 简化判断：检查是否全是刻子
+                const counts = {};
+                for (let tile of tiles) {
+                    const key = `${tile.suit}_${tile.number}`;
+                    counts[key] = (counts[key] || 0) + 1;
+                }
+                
+                let pairs = 0;
+                let triples = 0;
+                for (let key in counts) {
+                    if (counts[key] === 2) pairs++;
+                    if (counts[key] === 3) triples++;
+                }
+                
+                return pairs === 1 && triples === 4;
+            }
+            
+            // 摸牌
+            drawTile(player) {
+                if (this.wall.length === 0) return null;
+                
+                // 播放摸牌音效（玩家摸牌时）
+                if (!player.isAI) {
+                    this.playSound('draw');
+                }
+                
+                const tile = this.wall.pop();
+                player.tiles.push(tile);
+                player.tiles.sort((a, b) => {
+                    if (a.suit !== b.suit) {
+                        return Object.keys(this.suits).indexOf(a.suit) - Object.keys(this.suits).indexOf(b.suit);
+                    }
+                    return a.number - b.number;
+                });
+                
+                this.updateWallCount();
+                this.render();
+                
+                return tile;
+            }
+            
+            // 打牌
+            discardTile(player, tile) {
+                player.tiles = player.tiles.filter(t => t.id !== tile.id);
+                this.discardPile.push({ tile, player: player.id });
+                this.lastDiscard = tile;
+                this.lastDiscardPlayer = player.id;
+                
+                // 播放打牌音效
+                this.playSound('discard');
+                
+                this.showMessage(`${player.name} 打出 ${this.suits[tile.suit].name}${tile.number}`);
+                this.render();
+                
+                // 检查其他玩家是否可以碰/杠/胡
+                this.checkOtherPlayersOperations(player.id, tile);
+            }
+            
+            // 检查其他玩家是否可以操作
+            checkOtherPlayersOperations(discardPlayerId, tile) {
+                for (let player of this.players) {
+                    if (player.id === discardPlayerId || player.hasHu) continue;
+                    
+                    // 检查是否可以胡
+                    const tempTiles = [...player.tiles, tile];
+                    if (this.canHu(tempTiles)) {
+                        if (player.isAI) {
+                            setTimeout(() => this.handleHu(player), 1000);
+                            return;
+                        } else {
+                            this.showPlayerHuOption(player, tile);
+                            return;
+                        }
+                    }
+                }
+                
+                // 继续下一家
+                setTimeout(() => this.nextPlayer(), 1000);
+            }
+            
+            // 显示玩家胡牌选项
+            showPlayerHuOption(player, tile) {
+                this.showOperationHint('可以胡牌！');
+                this.showControls(['hu', 'pass'], () => {
+                    this.handleHu(player);
+                }, () => {
+                    this.checkPengGangOptions(player, tile);
+                });
+            }
+            
+            // 检查碰杠选项
+            checkPengGangOptions(player, tile) {
+                const canPeng = this.checkPeng(player, tile);
+                const canGang = this.checkGang(player);
+                
+                if (canPeng || canGang) {
+                    const options = [];
+                    if (canGang) options.push('gang');
+                    if (canPeng) options.push('peng');
+                    options.push('pass');
+                    
+                    this.showControls(options);
+                } else {
+                    this.nextPlayer();
+                }
+            }
+            
+            // 下一个玩家
+            nextPlayer() {
+                do {
+                    this.currentPlayer = (this.currentPlayer + 1) % 4;
+                } while (this.players[this.currentPlayer].hasHu);
+                
+                if (this.wall.length === 0) {
+                    this.endGame();
+                    return;
+                }
+                
+                this.updateStatus(`${this.players[this.currentPlayer].name}的回合`);
+                this.playTurn();
+            }
+            
+            // 显示玩家控制按钮
+            showPlayerControls() {
+                const player = this.players[0];
+                
+                if (player.tiles.length === 13) {
+                    // 需要摸牌
+                    this.showControls(['draw']);
+                } else {
+                    // 需要打牌
+                    this.showControls(['discard']);
+                }
+            }
+            
+            // 显示控制按钮
+            showControls(options, onConfirm = null, onCancel = null) {
+                const controls = document.getElementById('controls');
+                let html = '';
+                
+                if (options.includes('draw')) {
+                    html += '<button class="btn btn-success" onclick="game.playerDraw()">摸牌</button>';
+                }
+                
+                if (options.includes('discard')) {
+                    html += '<button class="btn btn-primary" onclick="game.playerDiscard()">打牌</button>';
+                }
+                
+                if (options.includes('peng')) {
+                    html += '<button class="btn btn-warning" onclick="game.playerPeng()">碰</button>';
+                }
+                
+                if (options.includes('gang')) {
+                    html += '<button class="btn btn-info" onclick="game.playerGang()">杠</button>';
+                }
+                
+                if (options.includes('hu')) {
+                    html += '<button class="btn btn-success" onclick="' + (onConfirm ? 'game.confirmHu()' : 'game.playerHu()') + '">胡</button>';
+                }
+                
+                if (options.includes('pass')) {
+                    html += '<button class="btn btn-danger" onclick="' + (onCancel ? 'game.confirmPass()' : 'game.playerPass()') + '">过</button>';
+                }
+                
+                controls.innerHTML = html;
+            }
+            
+            // 玩家摸牌
+            playerDraw() {
+                const player = this.players[0];
+                const tile = this.drawTile(player);
+                
+                if (tile) {
+                    this.showMessage(`你摸到了 ${this.suits[tile.suit].name}${tile.number}`);
+                    
+                    // 检查是否可以胡
+                    if (this.canHu(player.tiles)) {
+                        this.showControls(['hu', 'pass']);
+                    } else {
+                        this.showPlayerControls();
+                    }
+                }
+            }
+            
+            // 玩家打牌
+            playerDiscard() {
+                if (!this.selectedTile) {
+                    this.showMessage('请先选择一张牌！');
+                    return;
+                }
+                
+                const player = this.players[0];
+                this.discardTile(player, this.selectedTile);
+                this.selectedTile = null;
+            }
+            
+            // 玩家选择牌
+            selectTile(tileId) {
+                this.selectedTile = this.players[0].tiles.find(t => t.id === tileId);
+                this.render();
+            }
+            
+            // 渲染游戏
+            render() {
+                for (let player of this.players) {
+                    this.renderPlayerTiles(player);
+                }
+                this.renderDiscardPile();
+            }
+            
+            // 渲染玩家手牌
+            renderPlayerTiles(player) {
+                const containerId = ['bottomTiles', 'rightTiles', 'topTiles', 'leftTiles'][player.id];
+                const container = document.getElementById(containerId);
+                if (!container) return;
+                
+                container.innerHTML = '';
+                
+                player.tiles.forEach(tile => {
+                    const tileEl = document.createElement('div');
+                    tileEl.className = 'tile';
+                    
+                    if (player.isAI) {
+                        tileEl.classList.add('tile-back');
+                    } else {
+                        const suit = this.suits[tile.suit];
+                        tileEl.innerHTML = `
+                            <div class="tile-suit ${suit.class}">${suit.symbol}</div>
+                            <div class="tile-number ${suit.class}">${tile.number}</div>
+                        `;
+                        
+                        if (this.selectedTile && this.selectedTile.id === tile.id) {
+                            tileEl.classList.add('selected');
+                        }
+                        
+                        tileEl.onclick = () => this.selectTile(tile.id);
+                    }
+                    
+                    container.appendChild(tileEl);
+                });
+                
+                // 显示杠牌
+                if (player.gangTiles.length > 0) {
+                    const gangContainer = document.createElement('div');
+                    gangContainer.style.display = 'flex';
+                    gangContainer.style.gap = '3px';
+                    gangContainer.style.marginTop = '10px';
+                    
+                    player.gangTiles.forEach(gang => {
+                        const gangEl = document.createElement('div');
+                        gangEl.style.display = 'flex';
+                        gangEl.style.gap = '1px';
+                        
+                        gang.forEach(tile => {
+                            const tEl = document.createElement('div');
+                            tEl.className = 'tile';
+                            tEl.style.width = '30px';
+                            tEl.style.height = '42px';
+                            
+                            if (player.isAI && tile !== gang[gang.length - 1]) {
+                                tEl.classList.add('tile-back');
+                            } else {
+                                const suit = this.suits[tile.suit];
+                                tEl.innerHTML = `
+                                    <div class="tile-suit ${suit.class}" style="font-size: 14px;">${suit.symbol}</div>
+                                    <div class="tile-number ${suit.class}" style="font-size: 12px;">${tile.number}</div>
+                                `;
+                            }
+                            
+                            gangEl.appendChild(tEl);
+                        });
+                        
+                        gangContainer.appendChild(gangEl);
+                    });
+                    
+                    container.appendChild(gangContainer);
+                }
+            }
+            
+            // 渲染弃牌区
+            renderDiscardPile() {
+                const container = document.getElementById('discardArea');
+                if (!container || this.discardPile.length === 0) return;
+                
+                container.innerHTML = '';
+                
+                this.discardPile.forEach(({ tile }) => {
+                    const tileEl = document.createElement('div');
+                    tileEl.className = 'tile';
+                    tileEl.style.width = '30px';
+                    tileEl.style.height = '42px';
+                    
+                    const suit = this.suits[tile.suit];
+                    tileEl.innerHTML = `
+                        <div class="tile-suit ${suit.class}" style="font-size: 14px;">${suit.symbol}</div>
+                        <div class="tile-number ${suit.class}" style="font-size: 12px;">${tile.number}</div>
+                    `;
+                    
+                    container.appendChild(tileEl);
+                });
+            }
+            
+            // 更新牌墙数量
+            updateWallCount() {
+                const count = this.wall.length;
+                document.getElementById('wallCount').textContent = `剩余: ${count} 张`;
+                document.getElementById('wallTilesCount').textContent = count;
+            }
+            
+            // 更新分数
+            updateScores() {
+                for (let player of this.players) {
+                    if (player.id === 0) {
+                        document.getElementById('playerScore').textContent = `${player.score} 分`;
+                    } else {
+                        const element = document.querySelector(`#${['right', 'top', 'left'][player.id - 1]}Player .player-score`);
+                        if (element) {
+                            element.textContent = `${player.score} 分`;
+                        }
+                    }
+                }
+            }
+            
+            // 更新状态
+            updateStatus(text) {
+                document.getElementById('gameStatus').textContent = text;
+            }
+            
+            // 显示操作提示
+            showOperationHint(text) {
+                const hint = document.getElementById('operationHint');
+                hint.textContent = text;
+                hint.classList.remove('hidden');
+            }
+            
+            // 显示消息
+            showMessage(text) {
+                const message = document.createElement('div');
+                message.style.cssText = `
+                    position: fixed;
+                    top: 50%;
+                    left: 50%;
+                    transform: translate(-50%, -50%);
+                    background: rgba(0, 0, 0, 0.9);
+                    color: #d4af37;
+                    padding: 20px 40px;
+                    border-radius: 10px;
+                    font-size: 24px;
+                    font-weight: bold;
+                    z-index: 1000;
+                    border: 2px solid #d4af37;
+                    animation: fadeInOut 2s forwards;
+                `;
+                message.textContent = text;
+                document.body.appendChild(message);
+                
+                setTimeout(() => message.remove(), 2000);
+            }
+            
+            // 显示胡牌特效
+            showWinningEffect(player) {
+                const effect = document.createElement('div');
+                effect.className = 'winning-hint';
+                effect.textContent = '胡！';
+                document.body.appendChild(effect);
+                
+                setTimeout(() => effect.remove(), 3000);
+            }
+            
+            // 结束游戏
+            endGame() {
+                this.gameState = 'ended';
+                
+                let content = '<h3 style="color: #d4af37; margin-bottom: 15px;">最终得分</h3>';
+                content += '<table style="width: 100%; color: #ccc;">';
+                content += '<tr style="color: #d4af37;"><th>玩家</th><th>得分</th></tr>';
+                
+                for (let player of this.players) {
+                    const color = player.score > 0 ? '#90EE90' : (player.score < 0 ? '#ff6b6b' : '#ccc');
+                    content += `<tr><td>${player.name}</td><td style="color: ${color}; font-weight: bold;">${player.score}</td></tr>`;
+                }
+                
+                content += '</table>';
+                
+                document.getElementById('gameOverContent').innerHTML = content;
+                document.getElementById('gameOverModal').classList.remove('hidden');
+            }
+            
+            // 重新开始
+            restart() {
+                document.getElementById('gameOverModal').classList.add('hidden');
+                this.round++;
+                document.getElementById('roundInfo').textContent = `第 ${this.round} 局`;
+                this.start();
+            }
+            
+            // 重置游戏
+            reset() {
+                for (let player of this.players) {
+                    player.tiles = [];
+                    player.missingSuit = null;
+                    player.hasHu = false;
+                    player.gangTiles = [];
+                }
+                this.wall = [];
+                this.discardPile = [];
+                this.currentPlayer = this.dealer;
+                this.selectedTile = null;
+                this.lastDiscard = null;
+                this.lastDiscardPlayer = null;
+                this.waitingForMissingSuit = false;
+                this.huPlayers = [];
+                
+                document.getElementById('bottomMissingSuit').textContent = '';
+                document.getElementById('rightMissingSuit').textContent = '';
+                document.getElementById('topMissingSuit').textContent = '';
+                document.getElementById('leftMissingSuit').textContent = '';
+                
+                this.render();
+            }
+        }
+        
+        // 创建游戏实例
+        const game = new SichuanMahjong();
+        
+        // 音效开关
+        function toggleSound() {
+            const isEnabled = soundManager.toggle();
+            event.target.textContent = isEnabled ? '🔊' : '🔇';
+        }
+        
+        // 显示规则
+        function showRules() {
+            document.getElementById('rulesModal').classList.remove('hidden');
+        }
+        
+        // 关闭规则
+        function closeRules() {
+            document.getElementById('rulesModal').classList.add('hidden');
+        }
+        
+        // 点击弹窗外部关闭
+        document.addEventListener('click', function(e) {
+            if (e.target.classList.contains('modal')) {
+                e.target.classList.add('hidden');
+            }
+        });
+        
+        // 添加动画样式
+        const style = document.createElement('style');
+        style.textContent = `
+            @keyframes fadeInOut {
+                0% { opacity: 0; transform: translate(-50%, -50%) scale(0.8); }
+                20% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+                80% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+                100% { opacity: 0; transform: translate(-50%, -50%) scale(0.8); }
+            }
+        `;
+        document.head.appendChild(style);
+    </script>
+</body>
+</html>

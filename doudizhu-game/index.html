@@ -1,0 +1,3571 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>斗地主游戏</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            min-height: 100vh;
+            overflow: hidden;
+        }
+        
+        .game-container {
+            width: 100vw;
+            height: 100vh;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .game-header {
+            height: 60px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: rgba(0, 0, 0, 0.3);
+            color: white;
+        }
+        
+        .game-header h1 {
+            font-size: 24px;
+        }
+        
+        .sound-toggle {
+            position: absolute;
+            right: 20px;
+            background: rgba(255, 255, 255, 0.2);
+            border: 2px solid rgba(255, 255, 255, 0.5);
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            font-size: 20px;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .sound-toggle:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: scale(1.1);
+        }
+        
+        .sound-toggle.muted {
+            opacity: 0.5;
+        }
+        
+        .difficulty-selector {
+            position: absolute;
+            left: 20px;
+            top: 35px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: white;
+            font-size: 14px;
+        }
+        
+        .difficulty-selector select {
+            padding: 5px 10px;
+            border-radius: 5px;
+            border: none;
+            background: rgba(255, 255, 255, 0.9);
+            color: #333;
+            font-size: 14px;
+            cursor: pointer;
+        }
+        
+        .score-panel {
+            position: absolute;
+            top: 70px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.6);
+            padding: 10px 15px;
+            border-radius: 10px;
+            color: white;
+            font-size: 13px;
+            min-width: 150px;
+        }
+        
+        .score-panel h3 {
+            margin: 0 0 8px 0;
+            font-size: 14px;
+            color: #ffd700;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.3);
+            padding-bottom: 5px;
+        }
+        
+        .score-item {
+            display: flex;
+            justify-content: space-between;
+            margin: 3px 0;
+        }
+        
+        .score-value {
+            color: #90EE90;
+            font-weight: bold;
+        }
+        
+        .score-value.negative {
+            color: #ff6b6b;
+        }
+        
+        .difficulty-tag {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 12px;
+            font-weight: bold;
+            margin-left: 5px;
+        }
+        
+        .difficulty-easy {
+            background: #90EE90;
+            color: #2d5016;
+        }
+        
+        .difficulty-medium {
+            background: #ffd700;
+            color: #8b6914;
+        }
+        
+        .difficulty-hard {
+            background: #ff8c00;
+            color: white;
+        }
+        
+        .difficulty-god {
+            background: #ff1493;
+            color: white;
+        }
+        
+        .game-area {
+            flex: 1;
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .player-area {
+            position: absolute;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        
+        .player-area.bottom {
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+        
+        .player-area.left {
+            left: 20px;
+            top: calc(50% - 65px);
+            transform: translateY(-50%);
+        }
+        
+        .player-area.right {
+            right: 20px;
+            top: calc(50% - 65px);
+            transform: translateY(-50%);
+        }
+        
+        .player-area.top {
+            top: 50px;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+        
+        .player-info {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        
+        .player-avatar {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 24px;
+            color: white;
+            margin-bottom: 5px;
+            border: 3px solid #fff;
+        }
+        
+        .player-name {
+            color: white;
+            font-size: 14px;
+            font-weight: bold;
+        }
+        
+        .player-role {
+            color: #ffd700;
+            font-size: 12px;
+            margin-top: 2px;
+        }
+        
+        .card-count {
+            color: white;
+            font-size: 12px;
+            margin-top: 2px;
+        }
+        
+        .cards-container {
+            display: flex;
+            gap: -30px;
+            position: relative;
+        }
+        
+        .cards-container .card {
+            margin-left: -30px;
+        }
+        
+        .cards-container .card:first-child {
+            margin-left: 0;
+        }
+        
+        .card {
+            width: 80px;
+            height: 110px;
+            background: white;
+            border-radius: 8px;
+            border: 2px solid #333;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 5px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            position: relative;
+            user-select: none;
+        }
+        
+        .card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.3);
+        }
+        
+        .card.selected {
+            transform: translateY(-20px);
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.4);
+            border-color: #ffd700;
+        }
+        
+        .card.back {
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            border: 2px solid #fff;
+        }
+        
+        .card.back::after {
+            content: '🎴';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 40px;
+        }
+        
+        .card-top {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+        }
+        
+        .card-bottom {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            transform: rotate(180deg);
+        }
+        
+        .card-rank {
+            font-size: 20px;
+            font-weight: bold;
+            line-height: 1;
+        }
+        
+        .card-suit {
+            font-size: 24px;
+            line-height: 1;
+        }
+        
+        .card.red {
+            color: #e74c3c;
+        }
+        
+        .card.black {
+            color: #2c3e50;
+        }
+        
+        .card.center-suit {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 40px;
+        }
+        
+        .card.joker {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+        }
+        
+        .card.joker-small {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        }
+        
+        .joker-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 16px;
+            font-weight: bold;
+            text-align: center;
+        }
+        
+        .play-area {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, calc(-50% - 80px));
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+        }
+        
+        .last-played {
+            display: flex;
+            gap: 5px;
+            padding: 20px;
+            padding-top: 5px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            min-height: 140px;
+            min-width: 300px;
+            justify-content: center;
+            align-items: flex-start;
+            margin-top: -15px;
+        }
+        
+        .controls {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin-top: 125px;
+        }
+        
+        .btn {
+            padding: 10px 20px;
+            font-size: 16px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: bold;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            transform: scale(1.05);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        
+        .btn-success {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            color: white;
+        }
+        
+        .btn-danger {
+            background: linear-gradient(135deg, #eb3349 0%, #f45c43 100%);
+            color: white;
+        }
+        
+        .btn-warning {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+        }
+        
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        .btn:disabled:hover {
+            transform: none;
+            box-shadow: none;
+        }
+        
+        .hidden-cards {
+            display: flex;
+            gap: 5px;
+        }
+        
+        .hidden-card {
+            width: 50px;
+            height: 70px;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            border-radius: 5px;
+            border: 2px solid #fff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            font-size: 12px;
+        }
+        
+        .timer {
+            position: absolute;
+            top: 10px;
+            right: 20px;
+            color: white;
+            font-size: 18px;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 5px 15px;
+            border-radius: 20px;
+        }
+        
+        .game-status {
+            position: absolute;
+            top: 10px;
+            left: 20px;
+            color: white;
+            font-size: 16px;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 5px 15px;
+            border-radius: 20px;
+        }
+        
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        
+        .modal-content {
+            background: white;
+            padding: 40px;
+            border-radius: 10px;
+            text-align: center;
+            max-width: 400px;
+        }
+        
+        .modal-content h2 {
+            margin-bottom: 20px;
+            color: #333;
+        }
+        
+        .modal-content p {
+            margin-bottom: 20px;
+            color: #666;
+        }
+        
+        .hidden {
+            display: none !important;
+        }
+        
+        .rules-btn {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            color: white;
+            font-size: 24px;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+            transition: all 0.3s;
+            z-index: 100;
+        }
+        
+        .rules-btn:hover {
+            transform: scale(1.1);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+        }
+        
+        .rules-content {
+            max-width: 600px !important;
+            max-height: 80vh;
+            overflow-y: auto;
+            text-align: left !important;
+        }
+        
+        .rules-section {
+            margin: 15px 0;
+            padding: 10px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+        
+        .rules-section h3 {
+            color: #333;
+            margin: 0 0 10px 0;
+            font-size: 16px;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 5px;
+        }
+        
+        .rules-section ul {
+            margin: 0;
+            padding-left: 20px;
+        }
+        
+        .rules-section li {
+            margin: 5px 0;
+            color: #555;
+            font-size: 14px;
+        }
+        
+        .rules-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+        
+        .rules-table th,
+        .rules-table td {
+            padding: 8px;
+            border: 1px solid #ddd;
+            text-align: left;
+        }
+        
+        .rules-table th {
+            background: #667eea;
+            color: white;
+        }
+        
+        .rules-table tr:nth-child(even) {
+            background: #f2f2f2;
+        }
+        
+        .thinking {
+            animation: pulse 1s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        .landlord-badge {
+            position: absolute;
+            top: -10px;
+            right: -10px;
+            background: #ffd700;
+            color: #333;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .message-bubble {
+            position: absolute;
+            background: white;
+            padding: 8px 12px;
+            border-radius: 10px;
+            font-size: 14px;
+            color: #333;
+            white-space: nowrap;
+            animation: fadeInOut 2s forwards;
+            z-index: 100;
+        }
+        
+        @keyframes fadeInOut {
+            0% { opacity: 0; transform: translateY(10px); }
+            10% { opacity: 1; transform: translateY(0); }
+            90% { opacity: 1; transform: translateY(0); }
+            100% { opacity: 0; transform: translateY(-10px); }
+        }
+        
+        .message-bubble::after {
+            content: '';
+            position: absolute;
+            bottom: -8px;
+            left: 50%;
+            transform: translateX(-50%);
+            border-left: 8px solid transparent;
+            border-right: 8px solid transparent;
+            border-top: 8px solid white;
+        }
+        
+        /* AI提示气泡 */
+        .ai-hint-bubble {
+            position: absolute;
+            background: rgba(0, 0, 0, 0.85);
+            color: #ffd700;
+            padding: 6px 12px;
+            border-radius: 15px;
+            font-size: 12px;
+            white-space: nowrap;
+            z-index: 100;
+            border: 1px solid #ffd700;
+            animation: fadeInOut 3s forwards;
+            pointer-events: none;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+        }
+        
+        /* 记牌器样式 */
+        .card-counter-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 8px;
+            text-align: center;
+            margin: 10px 0;
+        }
+        
+        .card-counter-item {
+            padding: 8px 4px;
+            border-radius: 5px;
+            border: 1px solid #ddd;
+            background: #f8f9fa;
+            transition: all 0.2s;
+        }
+        
+        .card-counter-item.all-played {
+            background: #ff6b6b;
+            color: white;
+        }
+        
+        .card-counter-item.warning {
+            background: #ffd700;
+            color: #333;
+        }
+        
+        .card-counter-item.caution {
+            background: #90EE90;
+            color: #333;
+        }
+        
+        .card-counter-item .rank {
+            font-weight: bold;
+            font-size: 16px;
+            display: block;
+        }
+        
+        .card-counter-item .count {
+            font-size: 11px;
+            margin-top: 2px;
+            opacity: 0.8;
+        }
+        
+        /* 提示按钮样式 */
+        .btn-hint {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            font-size: 20px;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-left: 10px;
+        }
+        
+        .btn-hint:hover {
+            transform: scale(1.1);
+            box-shadow: 0 4px 15px rgba(245, 87, 108, 0.4);
+        }
+        
+        /* 状态栏提示样式 */
+        .status-hint {
+            color: #ffd700;
+            font-style: italic;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="game-header">
+            <div class="difficulty-selector">
+                <label>难度:</label>
+                <select id="difficultySelect" onchange="game.setDifficulty(this.value)">
+                    <option value="easy">初级 🌱</option>
+                    <option value="medium" selected>中级 ⭐</option>
+                    <option value="hard">高级 🔥</option>
+                    <option value="god">神级 👑</option>
+                </select>
+            </div>
+            <h1>🎴 斗地主游戏</h1>
+            <button class="sound-toggle" id="soundToggle" onclick="toggleSound()" title="开关音效">🔊</button>
+        </div>
+        
+        <div class="game-status" id="gameStatus">准备开始游戏</div>
+        
+        <div class="score-panel" id="scorePanel">
+            <h3>📊 战绩统计</h3>
+            <div class="score-item"><span>总局数:</span><span class="score-value" id="totalGames">0</span></div>
+            <div class="score-item"><span>胜利:</span><span class="score-value" id="wins">0</span></div>
+            <div class="score-item"><span>胜率:</span><span class="score-value" id="winRate">0%</span></div>
+            <div class="score-item"><span>总积分:</span><span class="score-value" id="totalScore">0</span></div>
+        </div>
+        
+        <div class="game-area">
+            <!-- 底牌区域 (顶部) -->
+            <div class="player-area top" id="hiddenCardsArea">
+                <div class="player-info">
+                    <div class="player-name">底牌</div>
+                </div>
+                <div class="hidden-cards" id="hiddenCards"></div>
+            </div>
+            
+            <!-- 左侧玩家 -->
+            <div class="player-area left" id="leftPlayer">
+                <div class="player-info">
+                    <div class="player-avatar" id="leftAvatar">🤖</div>
+                    <div class="player-name">电脑1</div>
+                    <div class="player-role" id="leftRole"></div>
+                    <div class="card-count" id="leftCount">0张</div>
+                </div>
+                <div class="cards-container" id="leftCards"></div>
+            </div>
+            
+            <!-- 右侧玩家 -->
+            <div class="player-area right" id="rightPlayer">
+                <div class="player-info">
+                    <div class="player-avatar" id="rightAvatar">🤖</div>
+                    <div class="player-name">电脑2</div>
+                    <div class="player-role" id="rightRole"></div>
+                    <div class="card-count" id="rightCount">0张</div>
+                </div>
+                <div class="cards-container" id="rightCards"></div>
+            </div>
+            
+            <!-- 中央游戏区域 -->
+            <div class="play-area">
+                <div class="last-played-label">出牌区域</div>
+                <div class="last-played" id="playArea">
+                    <span style="color: rgba(255,255,255,0.5);">等待开始...</span>
+                </div>
+                <div class="controls" id="controls">
+                    <button class="btn btn-primary" onclick="game.start()" style="margin-top: 45px;">开始游戏</button>
+                </div>
+            </div>
+            
+            <!-- 底部玩家 (用户) -->
+            <div class="player-area bottom" id="bottomPlayer">
+                <div class="player-info">
+                    <div class="player-avatar" id="bottomAvatar">👤</div>
+                    <div class="player-name">玩家</div>
+                    <div class="player-role" id="bottomRole"></div>
+                </div>
+                <div class="cards-container" id="bottomCards"></div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 游戏结束弹窗 -->
+    <div class="modal hidden" id="gameOverModal">
+        <div class="modal-content">
+            <h2 id="winnerText">游戏结束</h2>
+            <p id="gameResult"></p>
+            <button class="btn btn-primary" onclick="game.restart()">再来一局</button>
+        </div>
+    </div>
+
+    <!-- 规则说明弹窗 -->
+    <div class="modal hidden" id="rulesModal">
+        <div class="modal-content rules-content">
+            <h2>📋 斗地主游戏规则</h2>
+            <div class="rules-section">
+                <h3>🎯 基本规则</h3>
+                <ul>
+                    <li>3人游戏，使用54张牌（含大小王）</li>
+                    <li>每人17张牌，留3张底牌</li>
+                    <li>叫分最高者成为地主，获得底牌</li>
+                    <li>地主先出牌，按逆时针轮流出牌</li>
+                    <li>先出完牌的一方获胜</li>
+                </ul>
+            </div>
+            <div class="rules-section">
+                <h3>🃏 牌型说明</h3>
+                <table class="rules-table">
+                    <tr><th>牌型</th><th>说明</th><th>示例</th></tr>
+                    <tr><td>单张</td><td>任意一张牌</td><td>3、8、A</td></tr>
+                    <tr><td>对子</td><td>两张相同点数</td><td>33、77</td></tr>
+                    <tr><td>三张</td><td>三张相同点数</td><td>333、KKK</td></tr>
+                    <tr><td>三带一</td><td>三张+任意单张</td><td>333+5</td></tr>
+                    <tr><td>三带二</td><td>三张+任意对子</td><td>333+55</td></tr>
+                    <tr><td>顺子</td><td>5张以上连续单张(不含2、王)</td><td>34567、10JQKA</td></tr>
+                    <tr><td>连对</td><td>3对以上连续对子(不含2、王)</td><td>334455</td></tr>
+                    <tr><td>飞机</td><td>2组以上连续三张(不含2、王)</td><td>333444</td></tr>
+                    <tr><td>飞机带单</td><td>飞机+同数量单张</td><td>333444+57</td></tr>
+                    <tr><td>飞机带对</td><td>飞机+同数量对子</td><td>333444+5577</td></tr>
+                    <tr><td>四带二</td><td>四张+2张单牌(不能带王)</td><td>3333+45</td></tr>
+                    <tr><td>四带两对</td><td>四张+2个对子</td><td>3333+5577</td></tr>
+                    <tr><td>炸弹</td><td>四张相同点数</td><td>3333、KKKK</td></tr>
+                    <tr><td>王炸</td><td>大王+小王</td><td>🃏+🃏</td></tr>
+                </table>
+            </div>
+            <div class="rules-section">
+                <h3>📊 牌型大小</h3>
+                <ul>
+                    <li><strong>王炸</strong> > 炸弹 > 其他所有牌型</li>
+                    <li>炸弹可以压任何非炸弹牌型</li>
+                    <li>同类型牌型：牌点数大的压小的</li>
+                    <li>牌点数：大王 > 小王 > 2 > A > K > Q > J > 10 > 9 > 8 > 7 > 6 > 5 > 4 > 3</li>
+                </ul>
+            </div>
+            <div class="rules-section">
+                <h3>⚠️ 特殊规则</h3>
+                <ul>
+                    <li>顺子、连对、飞机中不能包含2和王</li>
+                    <li>四带二单不能带大小王</li>
+                    <li>飞机带翅膀的数量必须与飞机组数相等</li>
+                    <li>A可以连在10JQKA中，但不能连在KA23中</li>
+                </ul>
+            </div>
+            <button class="btn btn-primary" onclick="closeRules()">关闭</button>
+        </div>
+    </div>
+
+    <!-- 记牌器弹窗 -->
+    <div class="modal hidden" id="cardCounterModal">
+        <div class="modal-content rules-content">
+            <h2>🃏 记牌器</h2>
+            <div class="rules-section">
+                <h3>已出牌统计</h3>
+                <div id="playedCardsStats" style="display: grid; grid-template-columns: repeat(7, 1fr); gap: 10px; text-align: center;">
+                    <!-- 动态生成 -->
+                </div>
+            </div>
+            <div class="rules-section">
+                <h3>剩余关键牌</h3>
+                <div id="remainingKeyCards">
+                    <p>炸弹剩余: <span id="remainingBombs">估计 4 个</span></p>
+                    <p>王炸剩余: <span id="remainingRockets">有</span></p>
+                </div>
+            </div>
+            <button class="btn btn-primary" onclick="closeCardCounter()">关闭</button>
+        </div>
+    </div>
+
+    <!-- 规则按钮 -->
+    <button class="rules-btn" onclick="showRules()" title="查看规则">❓</button>
+    
+    <!-- 记牌器按钮 -->
+    <button class="rules-btn" onclick="showCardCounter()" title="记牌器" style="bottom: 80px;">🃏</button>
+
+    <script>
+        // 音效管理器
+        class SoundManager {
+            constructor() {
+                this.enabled = true;
+                this.audioContext = null;
+                this.init();
+            }
+            
+            init() {
+                try {
+                    this.audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                } catch (e) {
+                    console.warn('Web Audio API not supported');
+                }
+            }
+            
+            // 播放音效
+            play(type) {
+                if (!this.enabled || !this.audioContext) return;
+                
+                // 确保音频上下文已启动（浏览器自动播放策略）
+                if (this.audioContext.state === 'suspended') {
+                    this.audioContext.resume();
+                }
+                
+                switch (type) {
+                    case 'deal':
+                        this.playTone(800, 0.05, 'sine');
+                        break;
+                    case 'select':
+                        this.playTone(600, 0.03, 'sine');
+                        break;
+                    case 'play':
+                        this.playSweep(400, 600, 0.1);
+                        break;
+                    case 'pass':
+                        this.playTone(300, 0.1, 'triangle');
+                        break;
+                    case 'bomb':
+                        this.playExplosion();
+                        break;
+                    case 'rocket':
+                        this.playRocket();
+                        break;
+                    case 'win':
+                        this.playWin();
+                        break;
+                    case 'lose':
+                        this.playLose();
+                        break;
+                    case 'landlord':
+                        this.playFanfare();
+                        break;
+                    case 'error':
+                        this.playTone(200, 0.15, 'sawtooth');
+                        break;
+                    case 'turn':
+                        this.playTone(500, 0.05, 'sine');
+                        break;
+                    case 'bid':
+                        this.playBidSound();
+                        break;
+                    case 'nobid':
+                        this.playNoBidSound();
+                        break;
+                    case 'cannotbeat':
+                        this.playCannotBeatSound();
+                        break;
+                    case 'notify':
+                        this.playNotifySound();
+                        break;
+                }
+            }
+            
+            // 叫地主音效
+            playBidSound() {
+                // 积极的双音
+                this.playTone(523.25, 0.1, 'sine'); // C5
+                setTimeout(() => this.playTone(659.25, 0.15, 'sine'), 80); // E5
+            }
+            
+            // 不叫音效
+            playNoBidSound() {
+                // 低沉的单音
+                this.playTone(293.66, 0.2, 'triangle'); // D4
+            }
+            
+            // 要不起音效
+            playCannotBeatSound() {
+                // 三个下降音
+                this.playTone(440, 0.08, 'sine');
+                setTimeout(() => this.playTone(392, 0.08, 'sine'), 100);
+                setTimeout(() => this.playTone(349, 0.1, 'sine'), 200);
+            }
+            
+            // 通知音效
+            playNotifySound() {
+                // 轻快的提示音
+                this.playTone(880, 0.05, 'sine');
+            }
+            
+            // 播放单音
+            playTone(frequency, duration, type = 'sine') {
+                const oscillator = this.audioContext.createOscillator();
+                const gainNode = this.audioContext.createGain();
+                
+                oscillator.connect(gainNode);
+                gainNode.connect(this.audioContext.destination);
+                
+                oscillator.frequency.value = frequency;
+                oscillator.type = type;
+                
+                gainNode.gain.setValueAtTime(0.3, this.audioContext.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, this.audioContext.currentTime + duration);
+                
+                oscillator.start(this.audioContext.currentTime);
+                oscillator.stop(this.audioContext.currentTime + duration);
+            }
+            
+            // 播放扫频音
+            playSweep(startFreq, endFreq, duration) {
+                const oscillator = this.audioContext.createOscillator();
+                const gainNode = this.audioContext.createGain();
+                
+                oscillator.connect(gainNode);
+                gainNode.connect(this.audioContext.destination);
+                
+                oscillator.frequency.setValueAtTime(startFreq, this.audioContext.currentTime);
+                oscillator.frequency.exponentialRampToValueAtTime(endFreq, this.audioContext.currentTime + duration);
+                oscillator.type = 'sine';
+                
+                gainNode.gain.setValueAtTime(0.3, this.audioContext.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, this.audioContext.currentTime + duration);
+                
+                oscillator.start(this.audioContext.currentTime);
+                oscillator.stop(this.audioContext.currentTime + duration);
+            }
+            
+            // 播放爆炸声（炸弹）
+            playExplosion() {
+                const duration = 0.5;
+                const oscillator = this.audioContext.createOscillator();
+                const gainNode = this.audioContext.createGain();
+                const filter = this.audioContext.createBiquadFilter();
+                
+                oscillator.connect(filter);
+                filter.connect(gainNode);
+                gainNode.connect(this.audioContext.destination);
+                
+                oscillator.frequency.setValueAtTime(100, this.audioContext.currentTime);
+                oscillator.frequency.exponentialRampToValueAtTime(20, this.audioContext.currentTime + duration);
+                oscillator.type = 'sawtooth';
+                
+                filter.type = 'lowpass';
+                filter.frequency.setValueAtTime(1000, this.audioContext.currentTime);
+                filter.frequency.exponentialRampToValueAtTime(100, this.audioContext.currentTime + duration);
+                
+                gainNode.gain.setValueAtTime(0.5, this.audioContext.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, this.audioContext.currentTime + duration);
+                
+                oscillator.start(this.audioContext.currentTime);
+                oscillator.stop(this.audioContext.currentTime + duration);
+            }
+            
+            // 播放火箭音效（王炸）
+            playRocket() {
+                const duration = 0.8;
+                const oscillator = this.audioContext.createOscillator();
+                const gainNode = this.audioContext.createGain();
+                
+                oscillator.connect(gainNode);
+                gainNode.connect(this.audioContext.destination);
+                
+                oscillator.frequency.setValueAtTime(200, this.audioContext.currentTime);
+                oscillator.frequency.exponentialRampToValueAtTime(1000, this.audioContext.currentTime + duration);
+                oscillator.type = 'square';
+                
+                gainNode.gain.setValueAtTime(0.3, this.audioContext.currentTime);
+                gainNode.gain.linearRampToValueAtTime(0.5, this.audioContext.currentTime + duration * 0.5);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, this.audioContext.currentTime + duration);
+                
+                oscillator.start(this.audioContext.currentTime);
+                oscillator.stop(this.audioContext.currentTime + duration);
+            }
+            
+            // 播放胜利音效
+            playWin() {
+                const notes = [523.25, 659.25, 783.99, 1046.50]; // C major chord
+                notes.forEach((freq, i) => {
+                    setTimeout(() => this.playTone(freq, 0.3, 'sine'), i * 100);
+                });
+            }
+            
+            // 播放失败音效
+            playLose() {
+                const notes = [392.00, 349.23, 329.63, 293.66]; // Descending
+                notes.forEach((freq, i) => {
+                    setTimeout(() => this.playTone(freq, 0.3, 'triangle'), i * 150);
+                });
+            }
+            
+            // 播放地主音效
+            playFanfare() {
+                const notes = [523.25, 523.25, 783.99, 783.99, 659.25, 659.25, 783.99];
+                const durations = [0.15, 0.15, 0.15, 0.15, 0.15, 0.15, 0.4];
+                let time = 0;
+                notes.forEach((freq, i) => {
+                    setTimeout(() => this.playTone(freq, durations[i], 'square'), time * 1000);
+                    time += durations[i];
+                });
+            }
+            
+            // 切换音效开关
+            toggle() {
+                this.enabled = !this.enabled;
+                return this.enabled;
+            }
+        }
+        
+        // 创建音效管理器实例
+        const soundManager = new SoundManager();
+        
+        // 斗地主游戏类
+        // 积分管理器
+        class ScoreManager {
+            constructor() {
+                this.scores = this.loadScores();
+            }
+            
+            loadScores() {
+                const saved = localStorage.getItem('doudizhu_scores');
+                if (saved) {
+                    return JSON.parse(saved);
+                }
+                return {
+                    totalGames: 0,
+                    wins: 0,
+                    losses: 0,
+                    totalScore: 0,
+                    history: []
+                };
+            }
+            
+            saveScores() {
+                localStorage.setItem('doudizhu_scores', JSON.stringify(this.scores));
+            }
+            
+            addGameResult(difficulty, isWin, isLandlord, baseScore) {
+                // 难度倍率
+                const multiplier = {
+                    'easy': 1,
+                    'medium': 2,
+                    'hard': 3,
+                    'god': 5
+                }[difficulty] || 1;
+                
+                // 地主倍率
+                const landlordMultiplier = isLandlord ? 2 : 1;
+                
+                // 计算得分
+                const scoreChange = isWin ? baseScore * multiplier * landlordMultiplier : -baseScore * multiplier;
+                
+                this.scores.totalGames++;
+                if (isWin) {
+                    this.scores.wins++;
+                } else {
+                    this.scores.losses++;
+                }
+                this.scores.totalScore += scoreChange;
+                
+                // 添加历史记录
+                this.scores.history.unshift({
+                    date: new Date().toISOString(),
+                    difficulty: difficulty,
+                    isWin: isWin,
+                    isLandlord: isLandlord,
+                    scoreChange: scoreChange,
+                    totalScore: this.scores.totalScore
+                });
+                
+                // 只保留最近50条记录
+                if (this.scores.history.length > 50) {
+                    this.scores.history = this.scores.history.slice(0, 50);
+                }
+                
+                this.saveScores();
+                return scoreChange;
+            }
+            
+            getStats() {
+                return {
+                    ...this.scores,
+                    winRate: this.scores.totalGames > 0 ? (this.scores.wins / this.scores.totalGames * 100).toFixed(1) : 0
+                };
+            }
+            
+            reset() {
+                this.scores = {
+                    totalGames: 0,
+                    wins: 0,
+                    losses: 0,
+                    totalScore: 0,
+                    history: []
+                };
+                this.saveScores();
+            }
+        }
+        
+        // 创建积分管理器实例
+        const scoreManager = new ScoreManager();
+        
+class DouDiZhu {
+  constructor() {
+    this.players = [
+      { id: 0, name: '玩家', cards: [], isLandlord: false, isAI: false },
+      { id: 1, name: '电脑1', cards: [], isLandlord: false, isAI: true },
+      { id: 2, name: '电脑2', cards: [], isLandlord: false, isAI: true }
+    ];
+    this.hiddenCards = [];
+    this.currentPlayer = 0;
+    this.landlord = -1;
+    this.lastPlayed = null;
+    this.lastPlayedBy = -1;
+    this.gameState = 'idle'; // idle, dealing, bidding, playing, ended
+    this.selectedCards = [];
+    this.bidTurn = 0;
+    this.bidCount = 0;
+    this.currentBid = 0;
+    this.passCount = 0;
+
+    this.suits = ['♠', '♥', '♣', '♦'];
+    this.ranks = ['3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A', '2'];
+    this.suitColors = {
+      '♠': 'black',
+      '♣': 'black',
+      '♥': 'red',
+      '♦': 'red'
+    };
+    this.sound = soundManager;
+    this.score = scoreManager;
+
+    // 难度设置
+    this.difficulty = 'medium'; // easy, medium, hard, god
+    this.difficultyNames = {
+      'easy': '初级',
+      'medium': '中级',
+      'hard': '高级',
+      'god': '神级'
+    };
+
+    // AI 增强功能
+    this.aiMemory = {
+      playedCards: [], // 已出的所有牌
+      remainingCards: {}, // 剩余牌计数（用于记牌）
+      lastPlayByPlayer: {}, // 每个玩家上次出的牌
+      bombsRemaining: 4, // 剩余炸弹数量（估计）
+      rocketsRemaining: 1 // 剩余王炸数量（估计）
+    };
+
+    // 游戏历史（用于 AI 学习）
+    this.gameHistory = [];
+  }
+            
+            // 播放音效
+            playSound(type) {
+                if (this.sound) {
+                    this.sound.play(type);
+                }
+            }
+            
+            // 创建牌组
+            createDeck() {
+                const deck = [];
+                // 普通牌
+                for (let suit of this.suits) {
+                    for (let rank of this.ranks) {
+                        deck.push({
+                            suit: suit,
+                            rank: rank,
+                            value: this.ranks.indexOf(rank),
+                            isJoker: false
+                        });
+                    }
+                }
+                // 大小王
+                deck.push({ suit: '', rank: '小王', value: 13, isJoker: true, jokerType: 'small' });
+                deck.push({ suit: '', rank: '大王', value: 14, isJoker: true, jokerType: 'big' });
+                
+                return this.shuffle(deck);
+            }
+            
+            // 洗牌
+            shuffle(deck) {
+                for (let i = deck.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [deck[i], deck[j]] = [deck[j], deck[i]];
+                }
+                return deck;
+            }
+            
+            // 开始游戏
+            start() {
+                this.playSound('turn');
+                this.reset();
+                this.gameState = 'dealing';
+                this.updateStatus('正在发牌...');
+                
+                const deck = this.createDeck();
+                
+                // 发牌
+                this.playSound('deal');
+                this.players[0].cards = deck.slice(0, 17);
+                this.players[1].cards = deck.slice(17, 34);
+                this.players[2].cards = deck.slice(34, 51);
+                this.hiddenCards = deck.slice(51, 54);
+                
+                // 排序手牌
+                this.players.forEach(player => {
+                    player.cards.sort((a, b) => b.value - a.value);
+                });
+                
+                this.render();
+                this.updateCardCounts();
+                
+                // 显示底牌
+                this.renderHiddenCards();
+                
+                setTimeout(() => {
+                    this.startBidding();
+                }, 1000);
+            }
+            
+            // 开始叫地主
+            startBidding() {
+                this.gameState = 'bidding';
+                this.bidTurn = 0;
+                this.bidCount = 0;
+                this.currentBid = 0;
+                this.updateStatus('叫地主阶段');
+                this.showBidControls();
+            }
+            
+            // 叫地主
+            bid(playerId, points) {
+                if (points > this.currentBid) {
+                    this.currentBid = points;
+                    this.landlord = playerId;
+                }
+                
+                this.bidCount++;
+                
+                if (this.bidCount >= 3) {
+                    if (this.currentBid === 0) {
+                        // 都没叫，重新开始
+                        this.playSound('notify');
+                        this.showMessage('没人叫地主，重新发牌');
+                        setTimeout(() => this.start(), 2000);
+                        return;
+                    }
+                    this.setLandlord();
+                } else {
+                    this.bidTurn = (this.bidTurn + 1) % 3;
+                    if (this.bidTurn !== 0) {
+                        setTimeout(() => this.aiBid(), 1000);
+                    } else {
+                        this.showBidControls();
+                    }
+                }
+            }
+            
+            // AI叫地主（增强版）
+  aiBid() {
+    const player = this.players[this.bidTurn];
+    const handStrength = this.evaluateCards(player.cards);
+    let bid = 0;
+    
+    // 智能叫地主策略配置
+    const strategy = {
+      easy: { threshold: 0.75, maxBid: 1, mistakeRate: 0.2, aggressive: 0.3 },
+      medium: { threshold: 0.55, maxBid: 2, mistakeRate: 0.1, aggressive: 0.5 },
+      hard: { threshold: 0.4, maxBid: 3, mistakeRate: 0.05, aggressive: 0.8 },
+      god: { threshold: 0.28, maxBid: 3, mistakeRate: 0, aggressive: 0.95 }
+    }[this.difficulty];
+    
+    // 失误机制：低难度可能犯错
+    if (Math.random() < strategy.mistakeRate) {
+      // 失误：有好牌不叫，或者牌差却叫
+      if (handStrength > strategy.threshold && Math.random() < 0.5) {
+        // 有好牌但不叫
+        this.playSound('nobid');
+        this.showMessage(player.name + ' 不叫');
+        setTimeout(() => this.bid(this.bidTurn, 0), 1000);
+        return;
+      } else if (handStrength < strategy.threshold && Math.random() < 0.3) {
+        // 牌差却叫（冒进）
+        bid = 1;
+      }
+    }
+    
+    // 评估手牌详细情况
+    const cardAnalysis = this.analyzeCardsForBidding(player.cards);
+    
+    // 综合评分（手牌强度 + 牌型结构分）
+    let totalScore = handStrength;
+    
+    // 有顺子潜力加分
+    if (cardAnalysis.straightPotential > 0.6) {
+      totalScore += 0.15;
+    }
+    
+    // 牌型多样性加分
+    if (cardAnalysis.typeDiversity > 3) {
+      totalScore += 0.1;
+    }
+    
+    // 控制牌（2和王）数量加分
+    const highCards = player.cards.filter(c => c.value >= 12).length;
+    totalScore += highCards * 0.05;
+    
+    // 根据当前叫分情况决定
+    if (this.currentBid === 0) {
+      // 第一个叫分：需要手牌足够好
+      if (totalScore > strategy.threshold) {
+        // 手牌很好，直接叫高分
+        if (totalScore > 0.8 && strategy.maxBid >= 3) {
+          bid = 3;
+        } else if (totalScore > 0.65 && strategy.maxBid >= 2) {
+          bid = 2;
+        } else {
+          bid = 1;
+        }
+      }
+    } else {
+      // 后面叫分：需要比当前分高，且手牌足够好
+      if (totalScore > strategy.threshold + 0.1 && handStrength > this.currentBid * 0.2) {
+        bid = this.currentBid + 1;
+        if (bid > strategy.maxBid) bid = strategy.maxBid;
+      }
+    }
+    
+    // 积极策略：即使手牌一般，也有一定概率叫地主
+    if (bid === 0 && Math.random() < strategy.aggressive && this.currentBid === 0) {
+      bid = 1;
+    }
+    
+    // 限制最大叫分
+    bid = Math.min(bid, strategy.maxBid);
+    
+    // 显示叫分逻辑（仅高级和神级显示）
+    if (this.difficulty !== 'easy' && this.difficulty !== 'medium') {
+      let hint = '';
+      if (bid > 0) {
+        if (cardAnalysis.bombs > 0) hint = '有炸弹！';
+        else if (cardAnalysis.straightPotential > 0.7) hint = '牌型很好！';
+        else if (highCards >= 3) hint = '大牌多！';
+      } else {
+        hint = '牌力一般，观望';
+      }
+      if (hint) {
+        setTimeout(() => this.showAIHint(this.bidTurn, hint), 500);
+      }
+    }
+    
+    if (bid > 0) {
+      this.playSound('bid');
+      this.showMessage(player.name + ' 叫' + (bid === 1 ? '一分' : bid === 2 ? '两分' : '三分'));
+    } else {
+      this.playSound('nobid');
+      this.showMessage(player.name + ' 不叫');
+    }
+    
+    setTimeout(() => this.bid(this.bidTurn, bid), 1000);
+  }
+  
+  // 分析手牌用于叫地主决策
+  analyzeCardsForBidding(cards) {
+    const analysis = {
+      bombs: this.countBombs(cards),
+      pairs: this.findPairs(cards).length,
+      triples: this.findTriples(cards).length,
+      straights: this.findStraights(cards).length,
+      straightPotential: 0,
+      typeDiversity: 0
+    };
+    
+    // 计算顺子潜力（有多少张牌可以组成顺子）
+    const validCards = cards.filter(c => c.value < 12);
+    const uniqueValues = [...new Set(validCards.map(c => c.value))].sort((a, b) => a - b);
+    let consecutiveCount = 1;
+    let maxConsecutive = 1;
+    for (let i = 1; i < uniqueValues.length; i++) {
+      if (uniqueValues[i] - uniqueValues[i-1] === 1) {
+        consecutiveCount++;
+        maxConsecutive = Math.max(maxConsecutive, consecutiveCount);
+      } else {
+        consecutiveCount = 1;
+      }
+    }
+    analysis.straightPotential = maxConsecutive / 5; // 5张以上算有潜力
+    
+    // 牌型多样性
+    if (analysis.pairs > 0) analysis.typeDiversity++;
+    if (analysis.triples > 0) analysis.typeDiversity++;
+    if (analysis.straights > 0) analysis.typeDiversity++;
+    if (analysis.bombs > 0) analysis.typeDiversity++;
+    
+    return analysis;
+  }
+            
+// 评估手牌（增强版）
+  evaluateCards(cards) {
+    let score = 0;
+    
+    // 1. 王炸（最高价值）
+    const hasBigJoker = cards.some(c => c.rank === '大王');
+    const hasSmallJoker = cards.some(c => c.rank === '小王');
+    if (hasBigJoker && hasSmallJoker) {
+      score += 0.5;
+    } else if (hasBigJoker || hasSmallJoker) {
+      score += 0.15;
+    }
+    
+    // 2. 2的价值（高牌）
+    const twos = cards.filter(c => c.rank === '2');
+    score += twos.length * 0.12;
+    
+    // 3. A和K的价值
+    const highCards = cards.filter(c => c.rank === 'A' || c.rank === 'K');
+    score += highCards.length * 0.08;
+    
+    // 4. 炸弹价值（非常高）
+    const bombs = this.countBombs(cards);
+    score += bombs * 0.25;
+    
+    // 5. 连牌和组合牌型价值
+    const straights = this.findStraights(cards);
+    const straightPairs = this.findStraightPairs(cards);
+    const planes = this.findPlanes(cards);
+    
+    // 顺子越多，手牌越容易出完
+    score += straights.length * 0.05;
+    score += straightPairs.length * 0.08;
+    score += planes.length * 0.1;
+    
+    // 6. 对子和三张（容易组成的牌型）
+    const pairs = this.findPairs(cards);
+    const triples = this.findTriples(cards);
+    score += pairs.length * 0.03;
+    score += triples.length * 0.05;
+    
+    // 7. 手牌数量惩罚（手牌越多越难出完）
+    const handSizePenalty = Math.max(0, (cards.length - 10) * 0.02);
+    score -= handSizePenalty;
+    
+    return Math.min(Math.max(score, 0), 1);
+  }
+            
+            // 统计炸弹数量
+            countBombs(cards) {
+                let count = 0;
+                const rankCount = {};
+                cards.forEach(card => {
+                    rankCount[card.rank] = (rankCount[card.rank] || 0) + 1;
+                });
+                for (let rank in rankCount) {
+                    if (rankCount[rank] === 4) count++;
+                }
+                return count;
+            }
+            
+            // 设置地主
+            setLandlord() {
+                this.playSound('landlord');
+                this.players[this.landlord].isLandlord = true;
+                this.players[this.landlord].cards = this.players[this.landlord].cards.concat(this.hiddenCards);
+                this.players[this.landlord].cards.sort((a, b) => b.value - a.value);
+                
+                this.updateStatus(this.players[this.landlord].name + ' 成为地主！');
+                this.showMessage(this.players[this.landlord].name + ' 成为地主！');
+                
+                this.render();
+                this.updateCardCounts();
+                this.updateRoles();
+                
+                setTimeout(() => {
+                    this.startPlaying();
+                }, 2000);
+            }
+            
+            // 开始出牌阶段
+            startPlaying() {
+                this.gameState = 'playing';
+                this.currentPlayer = this.landlord;
+                this.lastPlayed = null;
+                this.lastPlayedBy = -1;
+                this.passCount = 0;
+                this.updateStatus('出牌阶段 - ' + this.players[this.currentPlayer].name + '的回合');
+                this.playTurn();
+            }
+            
+            // 玩家回合
+            playTurn() {
+                const player = this.players[this.currentPlayer];
+                
+                if (player.isAI) {
+                    document.getElementById('leftAvatar').classList.toggle('thinking', this.currentPlayer === 1);
+                    document.getElementById('rightAvatar').classList.toggle('thinking', this.currentPlayer === 2);
+                    
+                    setTimeout(() => {
+                        document.getElementById('leftAvatar').classList.remove('thinking');
+                        document.getElementById('rightAvatar').classList.remove('thinking');
+                        this.aiPlay();
+                    }, 1500);
+                } else {
+                    this.showPlayControls();
+                }
+                
+                this.updateStatus('出牌阶段 - ' + player.name + '的回合');
+            }
+            
+// 更新AI记忆（记录出牌）
+  updateAIMemory(cards, playerId) {
+    if (!cards || cards.length === 0) return;
+    
+    // 记录已出的牌
+    cards.forEach(card => {
+      this.aiMemory.playedCards.push(card);
+      
+      // 更新剩余牌计数
+      if (this.aiMemory.remainingCards[card.rank]) {
+        this.aiMemory.remainingCards[card.rank]--;
+      }
+    });
+    
+    // 记录玩家上次出的牌
+    this.aiMemory.lastPlayByPlayer[playerId] = {
+      cards: [...cards],
+      type: this.getCardType(cards),
+      timestamp: Date.now()
+    };
+    
+    // 检测炸弹和王炸
+    const cardType = this.getCardType(cards);
+    if (cardType.type === 'bomb') {
+      this.aiMemory.bombsRemaining = Math.max(0, this.aiMemory.bombsRemaining - 1);
+    }
+    if (cardType.type === 'rocket') {
+      this.aiMemory.rocketsRemaining = 0;
+    }
+  }
+
+  // 获取剩余牌分布（用于AI记牌）
+  getRemainingCardDistribution() {
+    const distribution = {};
+    for (let rank of this.ranks) {
+      distribution[rank] = 4; // 每种点数4张
+    }
+    distribution['小王'] = 1;
+    distribution['大王'] = 1;
+    
+    // 减去已出的牌
+    this.aiMemory.playedCards.forEach(card => {
+      if (distribution[card.rank] !== undefined) {
+        distribution[card.rank]--;
+      }
+    });
+    
+    // 减去AI自己手中的牌
+    const aiPlayer = this.players[this.currentPlayer];
+    aiPlayer.cards.forEach(card => {
+      if (distribution[card.rank] !== undefined) {
+        distribution[card.rank]--;
+      }
+    });
+    
+    return distribution;
+  }
+
+  // 估计对手手牌
+  estimateOpponentCards(opponentId) {
+    const remaining = this.getRemainingCardDistribution();
+    const opponent = this.players[opponentId];
+    const cardCount = opponent.cards.length;
+    
+    // 根据剩余牌分布和对手出牌历史进行估计
+    const estimate = {
+      highCards: 0, // 估计高牌（2、A、K、Q）数量
+      bombs: 0,     // 估计炸弹数量
+      pairs: 0,     // 估计对子数量
+      straights: 0  // 估计顺子潜力
+    };
+    
+    // 统计剩余高牌
+    ['2', 'A', 'K', 'Q'].forEach(rank => {
+      if (remaining[rank] > 0) {
+        estimate.highCards += remaining[rank];
+      }
+    });
+    
+    // 估计炸弹概率（根据剩余牌分布）
+    for (let rank in remaining) {
+      if (remaining[rank] >= 4) {
+        estimate.bombs += Math.floor(remaining[rank] / 4);
+      }
+    }
+    
+    return estimate;
+  }
+
+  // 判断是否是队友
+  isTeammate(playerId) {
+    const currentPlayer = this.players[this.currentPlayer];
+    const targetPlayer = this.players[playerId];
+    
+    // 地主 vs 农民，或者农民 vs 农民
+    if (currentPlayer.isLandlord) {
+      return false; // 地主没有队友
+    } else {
+      return !targetPlayer.isLandlord; // 农民之间是队友
+    }
+  }
+
+  // 智能出牌策略（核心AI）
+  findSmartPlayIndices(cards, difficulty) {
+    const player = this.players[this.currentPlayer];
+    const isLandlord = player.isLandlord;
+    
+    // 难度配置
+    const difficultyConfig = {
+      easy: { mistakeRate: 0.3, cooperation: 0, bombWillingness: 0.3 },
+      medium: { mistakeRate: 0.15, cooperation: 0.5, bombWillingness: 0.6 },
+      hard: { mistakeRate: 0.05, cooperation: 0.8, bombWillingness: 0.8 },
+      god: { mistakeRate: 0, cooperation: 1, bombWillingness: 0.95 }
+    };
+    
+    const config = difficultyConfig[difficulty];
+    
+    // 失误机制：根据难度有一定概率犯错
+    if (Math.random() < config.mistakeRate) {
+      // 失误：错过可以压的机会，或者出错误的牌型
+      return this.findMistakePlay(cards);
+    }
+    
+    // 如果要不起
+    if (this.lastPlayed && this.lastPlayedBy !== this.currentPlayer) {
+      const beatable = this.findBeatableCardIndices(cards, this.lastPlayed);
+      
+      if (beatable) {
+        const playedCards = beatable.map(i => cards[i]);
+        const cardType = this.getCardType(playedCards);
+        
+        // 判断是否应该压牌
+        const shouldBeat = this.shouldBeatCard(playedCards, cardType, config);
+        
+        if (shouldBeat) {
+          return beatable;
+        }
+      }
+      return null; // 选择过牌
+    }
+    
+    // 第一个出牌，使用最优策略
+    return this.findOptimalPlayIndices(cards, config, isLandlord);
+  }
+
+  // 失误出牌（模拟人类错误）
+  findMistakePlay(cards) {
+    const types = this.getAllCardTypes(cards);
+    if (types.length === 0) return null;
+    
+    // 随机选择（不一定是最好的）
+    const randomIndex = Math.floor(Math.random() * types.length);
+    const selectedType = types[randomIndex];
+    
+    return selectedType.cards.map(card => {
+      return cards.findIndex(c => 
+        c.suit === card.suit && c.rank === card.rank && c.value === card.value
+      );
+    });
+  }
+
+  // 判断是否应该压牌
+  shouldBeatCard(cards, cardType, config) {
+    const player = this.players[this.currentPlayer];
+    const lastPlayer = this.players[this.lastPlayedBy];
+    
+    // 1. 如果是炸弹或王炸，根据意愿决定是否使用
+    if (cardType.type === 'bomb' || cardType.type === 'rocket') {
+      // 手牌很少时，保留大牌
+      if (player.cards.length <= 3 && cardType.type === 'rocket') {
+        return false; // 保留王炸到最后
+      }
+      
+      // 如果是农民，判断队友是否需要帮助
+      if (!player.isLandlord && this.isTeammate(this.lastPlayedBy)) {
+        // 队友出的牌，不压（让队友过）
+        return false;
+      }
+      
+      // 地主压农民时，更积极使用炸弹
+      if (player.isLandlord && !lastPlayer.isLandlord) {
+        return Math.random() < config.bombWillingness;
+      }
+      
+      return Math.random() < config.bombWillingness;
+    }
+    
+    // 2. 农民配合策略
+    if (!player.isLandlord) {
+      // 如果上家是队友，让队友过
+      if (this.isTeammate(this.lastPlayedBy)) {
+        // 但如果队友手牌很多，帮他压一下
+        const teammate = this.players[this.lastPlayedBy];
+        if (teammate.cards.length > 10 && config.cooperation > 0.5) {
+          return true;
+        }
+        return false;
+      }
+      
+      // 如果地主只剩很少牌，必须压
+      const landlord = this.players.find(p => p.isLandlord);
+      if (landlord && landlord.cards.length <= 2) {
+        return true;
+      }
+    }
+    
+    // 3. 地主策略：积极压农民
+    if (player.isLandlord && !lastPlayer.isLandlord) {
+      // 如果农民手牌很少，必须压
+      if (lastPlayer.cards.length <= 2) {
+        return true;
+      }
+      
+      // 根据牌型大小决定
+      if (cardType.mainValue > 10) { // 大牌（2、A、K）
+        return Math.random() < 0.7; // 70%概率压
+      }
+      return Math.random() < 0.5; // 50%概率压小牌
+    }
+    
+    // 默认策略：压中等价值以上的牌
+    return cardType.mainValue > 7;
+  }
+
+  // 最优出牌策略
+  findOptimalPlayIndices(cards, config, isLandlord) {
+    const types = this.getAllCardTypes(cards);
+    if (types.length === 0) return null;
+    
+    // 评估每个牌型的价值
+    const evaluatedTypes = types.map(type => {
+      const value = this.evaluatePlayType(type, cards, config, isLandlord);
+      return { ...type, playValue: value };
+    });
+    
+    // 根据游戏阶段调整策略
+    const handSize = cards.length;
+    
+    if (handSize <= 3) {
+      // 手牌很少，优先出能出完的牌
+      const winningPlays = evaluatedTypes.filter(t => this.canWinWithPlay(t, cards));
+      if (winningPlays.length > 0) {
+        return winningPlays[0].cards.map(card => {
+          return cards.findIndex(c => 
+            c.suit === card.suit && c.rank === card.rank && c.value === card.value
+          );
+        });
+      }
+    }
+    
+    // 根据策略选择最优牌型
+    evaluatedTypes.sort((a, b) => b.playValue - a.playValue);
+    
+    // 如果是初级难度，随机选择前几个中较差的
+    if (this.difficulty === 'easy' && evaluatedTypes.length > 2) {
+      const randomIndex = Math.floor(Math.random() * Math.min(3, evaluatedTypes.length));
+      const selected = evaluatedTypes[randomIndex];
+      return selected.cards.map(card => {
+        return cards.findIndex(c => 
+          c.suit === card.suit && c.rank === card.rank && c.value === card.value
+        );
+      });
+    }
+    
+    // 选择价值最高的
+    const best = evaluatedTypes[0];
+    return best.cards.map(card => {
+      return cards.findIndex(c => 
+        c.suit === card.suit && c.rank === card.rank && c.value === card.value
+      );
+    });
+  }
+
+  // 评估牌型价值
+  evaluatePlayType(type, handCards, config, isLandlord) {
+    let value = 0;
+    
+    // 1. 基础价值（越小越好出）
+    value -= type.value * 0.5;
+    
+    // 2. 保留大牌的价值
+    const hasHighCard = type.cards.some(c => c.value >= 11); // 2、王
+    if (hasHighCard) {
+      value -= 5; // 避免轻易出2和王
+    }
+    
+    // 3. 出完手牌的价值（越大越好）
+    const remainingCards = handCards.length - type.cards.length;
+    value += (20 - remainingCards) * 0.3;
+    
+    // 4. 农民配合：如果队友手牌很少，优先出完
+    if (!isLandlord) {
+      const teammate = this.players.find(p => !p.isLandlord && p.id !== this.currentPlayer);
+      if (teammate && teammate.cards.length <= 3) {
+        value += 3; // 让队友优先出完
+      }
+    }
+    
+    // 5. 地主策略：保留大牌压制
+    if (isLandlord) {
+      const hasBigCards = type.cards.some(c => c.value >= 10); // A及以上
+      if (hasBigCards && handCards.length > 5) {
+        value -= 3; // 保留大牌到最后
+      }
+    }
+    
+    // 6. 炸弹和王炸的特殊处理
+    if (type.type === 'bomb') {
+      // 只有必要的时候才出炸弹
+      const landlord = this.players.find(p => p.isLandlord);
+      if (landlord && landlord.cards.length <= 3 && !isLandlord) {
+        value += 10; // 农民必须阻止地主
+      } else {
+        value -= 8; // 保留炸弹
+      }
+    }
+    
+    if (type.type === 'rocket') {
+      // 王炸留到最后
+      if (handCards.length > 5) {
+        value -= 15;
+      } else {
+        value += 20; // 手牌很少时立即使用
+      }
+    }
+    
+    // 7. 连牌和组合牌的价值
+    if (['straight', 'straight_pair', 'plane'].includes(type.type)) {
+      value += 4; // 连牌效率高
+    }
+    
+    // 8. 三带的价值
+    if (['triple_single', 'triple_pair'].includes(type.type)) {
+      value += 2; // 三带可以一次出多张
+    }
+    
+    return value;
+  }
+
+  // 判断是否能用此牌型获胜
+  canWinWithPlay(type, handCards) {
+    const remaining = handCards.filter(c => !type.cards.includes(c));
+    if (remaining.length === 0) return true;
+    
+    // 检查剩余牌是否能一次出完
+    const remainingTypes = this.getAllCardTypes(remaining);
+    return remainingTypes.length > 0 && remainingTypes.some(t => t.cards.length === remaining.length);
+  }
+
+// AI出牌（重构版）
+  aiPlay() {
+    const player = this.players[this.currentPlayer];
+
+    // 使用新的智能AI系统
+    const indices = this.findSmartPlayIndices(player.cards, this.difficulty);
+    
+    // 显示AI思考提示（仅在中级及以上难度）
+    if (this.difficulty !== 'easy') {
+      const hint = this.generateAIHint(indices, player.cards, player);
+      this.showAIHint(this.currentPlayer, hint);
+    }
+
+    if (indices && indices.length > 0) {
+      // 记录出牌到AI记忆
+      const playedCards = indices.map(i => player.cards[i]);
+      this.updateAIMemory(playedCards, this.currentPlayer);
+
+      this.playCards(indices);
+    } else {
+      this.pass();
+    }
+  }
+            
+            // 初级难度AI - 随机出牌，40%概率过牌
+            findEasyPlayIndices(cards) {
+                // 40%概率直接过牌
+                if (Math.random() < 0.4 && this.lastPlayed && this.lastPlayedBy !== this.currentPlayer) {
+                    return null;
+                }
+                
+                // 如果要不起
+                if (this.lastPlayed && this.lastPlayedBy !== this.currentPlayer) {
+                    const beatable = this.findBeatableCardIndices(cards, this.lastPlayed);
+                    // 即使能压，也只有60%概率压
+                    if (beatable && Math.random() < 0.6) {
+                        return beatable;
+                    }
+                    return null;
+                }
+                
+                // 第一个出牌，随机选择一个牌型
+                const types = this.getAllCardTypes(cards);
+                if (types.length === 0) return null;
+                
+                // 随机选择一个牌型（不总是出最小的）
+                const randomType = types[Math.floor(Math.random() * Math.min(types.length, 5))];
+                return randomType.cards.map(card => {
+                    return cards.findIndex(c => 
+                        c.suit === card.suit && c.rank === card.rank && c.value === card.value
+                    );
+                });
+            }
+            
+            // 高级难度AI - 积极压牌，考虑牌型组合
+            findHardPlayIndices(cards) {
+                // 如果要不起
+                if (this.lastPlayed && this.lastPlayedBy !== this.currentPlayer) {
+                    const beatable = this.findBeatableCardIndices(cards, this.lastPlayed);
+                    if (beatable) {
+                        // 90%概率压牌
+                        if (Math.random() < 0.9) {
+                            return beatable;
+                        }
+                    }
+                    return null;
+                }
+                
+                // 第一个出牌，优先出好牌，保留大牌
+                const types = this.getAllCardTypes(cards);
+                if (types.length === 0) return null;
+                
+                // 优先出单张小牌，但保留2和王
+                const smallCards = types.filter(t => 
+                    t.type === 'single' && t.value < 12 // 不出2和王
+                );
+                
+                if (smallCards.length > 0) {
+                    // 出最小的单张
+                    return smallCards[0].cards.map(card => {
+                        return cards.findIndex(c => 
+                            c.suit === card.suit && c.rank === card.rank && c.value === card.value
+                        );
+                    });
+                }
+                
+                // 其次出对子
+                const pairs = types.filter(t => t.type === 'pair');
+                if (pairs.length > 0) {
+                    return pairs[0].cards.map(card => {
+                        return cards.findIndex(c => 
+                            c.suit === card.suit && c.rank === card.rank && c.value === card.value
+                        );
+                    });
+                }
+                
+                // 最后出最小的
+                return this.findSmallestPlayIndices(cards);
+            }
+            
+            // 神级难度AI - 几乎最优
+            findGodPlayIndices(cards) {
+                // 如果要不起
+                if (this.lastPlayed && this.lastPlayedBy !== this.currentPlayer) {
+                    // 95%概率压牌
+                    const beatable = this.findBeatableCardIndices(cards, this.lastPlayed);
+                    if (beatable && Math.random() < 0.95) {
+                        // 选择最小的能压的牌
+                        return beatable;
+                    }
+                    return null;
+                }
+                
+                // 第一个出牌，智能策略
+                const types = this.getAllCardTypes(cards);
+                if (types.length === 0) return null;
+                
+                // 手牌少时，优先出完
+                if (cards.length <= 3) {
+                    // 出最大的能出的牌
+                    return types[types.length - 1].cards.map(card => {
+                        return cards.findIndex(c => 
+                            c.suit === card.suit && c.rank === card.rank && c.value === card.value
+                        );
+                    });
+                }
+                
+                // 正常情况，优先出单张小牌
+                const smallSingles = types.filter(t => t.type === 'single' && t.value < 11);
+                if (smallSingles.length > 0) {
+                    return smallSingles[0].cards.map(card => {
+                        return cards.findIndex(c => 
+                            c.suit === card.suit && c.rank === card.rank && c.value === card.value
+                        );
+                    });
+                }
+                
+                // 其次出对子
+                const pairs = types.filter(t => t.type === 'pair');
+                if (pairs.length > 0 && pairs[0].value < 11) {
+                    return pairs[0].cards.map(card => {
+                        return cards.findIndex(c => 
+                            c.suit === card.suit && c.rank === card.rank && c.value === card.value
+                        );
+                    });
+                }
+                
+                // 出最小的
+                return this.findSmallestPlayIndices(cards);
+            }
+            
+            // 找出最佳出牌（返回索引数组）- 中级难度
+            findBestPlayIndices(cards) {
+                // 如果要不起，返回null
+                if (this.lastPlayed && this.lastPlayedBy !== this.currentPlayer) {
+                    const beatable = this.findBeatableCardIndices(cards, this.lastPlayed);
+                    if (beatable) return beatable;
+                    return null;
+                }
+                
+                // 第一个出牌，出最小的
+                return this.findSmallestPlayIndices(cards);
+            }
+            
+            // 找出能压过的牌（返回索引数组）
+            findBeatableCardIndices(handCards, playedCards) {
+                const playedType = this.getCardType(playedCards);
+                const handTypes = this.getAllCardTypes(handCards);
+                
+                // 筛选出相同类型和相同长度的牌型
+                const matchingTypes = handTypes.filter(type => 
+                    type.type === playedType.type && 
+                    type.cards.length === playedCards.length
+                );
+                
+                for (let type of matchingTypes) {
+                    if (this.canBeat(type.cards, playedCards)) {
+                        // 找到这些牌在手牌中的索引
+                        return type.cards.map(card => {
+                            return handCards.findIndex(c => 
+                                c.suit === card.suit && c.rank === card.rank && c.value === card.value
+                            );
+                        });
+                    }
+                }
+                return null;
+            }
+            
+            // 找出最小的出牌（返回索引数组）
+            findSmallestPlayIndices(cards) {
+                const types = this.getAllCardTypes(cards);
+                if (types.length === 0) return null;
+                
+                // 优先出单张
+                const single = types.find(t => t.type === 'single');
+                if (single) {
+                    return single.cards.map(card => {
+                        return cards.findIndex(c => 
+                            c.suit === card.suit && c.rank === card.rank && c.value === card.value
+                        );
+                    });
+                }
+                
+                // 其次出对子
+                const pair = types.find(t => t.type === 'pair');
+                if (pair) {
+                    return pair.cards.map(card => {
+                        return cards.findIndex(c => 
+                            c.suit === card.suit && c.rank === card.rank && c.value === card.value
+                        );
+                    });
+                }
+                
+                // 返回第一个牌型的索引
+                return types[0].cards.map(card => {
+                    return cards.findIndex(c => 
+                        c.suit === card.suit && c.rank === card.rank && c.value === card.value
+                    );
+                });
+            }
+            
+            // 获取所有牌型
+            getAllCardTypes(cards) {
+                const types = [];
+                
+                // 单张
+                for (let card of cards) {
+                    if (card.value < 13) { // 2和王不能单独出在顺子相关牌型中
+                        types.push({ type: 'single', cards: [card], value: card.value });
+                    }
+                }
+                
+                // 对子
+                const pairs = this.findPairs(cards);
+                for (let pair of pairs) {
+                    types.push({ type: 'pair', cards: pair, value: pair[0].value });
+                }
+                
+                // 三张
+                const triples = this.findTriples(cards);
+                for (let triple of triples) {
+                    types.push({ type: 'triple', cards: triple, value: triple[0].value });
+                }
+                
+                // 炸弹
+                const bombs = this.findBombs(cards);
+                for (let bomb of bombs) {
+                    types.push({ type: 'bomb', cards: bomb, value: bomb[0].value });
+                }
+                
+                // 王炸
+                if (cards.some(c => c.rank === '大王') && cards.some(c => c.rank === '小王')) {
+                    types.push({ 
+                        type: 'rocket', 
+                        cards: cards.filter(c => c.rank === '大王' || c.rank === '小王'),
+                        value: 100 
+                    });
+                }
+                
+                // 三带一
+                for (let triple of triples) {
+                    const remaining = cards.filter(c => !triple.includes(c));
+                    if (remaining.length >= 1) {
+                        // 选择最小的单张作为带的牌
+                        const sorted = remaining.sort((a, b) => a.value - b.value);
+                        types.push({ 
+                            type: 'triple_single', 
+                            cards: [...triple, sorted[0]], 
+                            value: triple[0].value 
+                        });
+                    }
+                }
+                
+                // 三带二
+                for (let triple of triples) {
+                    const remaining = cards.filter(c => !triple.includes(c));
+                    const remainingPairs = this.findPairs(remaining);
+                    if (remainingPairs.length >= 1) {
+                        types.push({ 
+                            type: 'triple_pair', 
+                            cards: [...triple, ...remainingPairs[0]], 
+                            value: triple[0].value 
+                        });
+                    }
+                }
+                
+                // 顺子 (5-12张)
+                const straights = this.findStraights(cards);
+                for (let straight of straights) {
+                    types.push({ type: 'straight', cards: straight, value: straight[straight.length-1].value });
+                }
+                
+                // 连对 (3对以上)
+                const straightPairs = this.findStraightPairs(cards);
+                for (let sp of straightPairs) {
+                    types.push({ type: 'straight_pair', cards: sp, value: sp[sp.length-1].value });
+                }
+                
+                // 飞机
+                const planes = this.findPlanes(cards);
+                for (let plane of planes) {
+                    types.push({ type: 'plane', cards: plane, value: plane[plane.length-1].value });
+                }
+                
+                return types.sort((a, b) => a.value - b.value);
+            }
+            
+            // 找顺子
+            findStraights(cards) {
+                const straights = [];
+                const validCards = cards.filter(c => c.value < 12); // 不包括2和王
+                const uniqueValues = [...new Set(validCards.map(c => c.value))].sort((a, b) => a - b);
+                
+                for (let i = 0; i < uniqueValues.length; i++) {
+                    for (let j = i + 4; j < uniqueValues.length && j < i + 12; j++) {
+                        let isConsecutive = true;
+                        for (let k = i; k < j; k++) {
+                            if (uniqueValues[k+1] - uniqueValues[k] !== 1) {
+                                isConsecutive = false;
+                                break;
+                            }
+                        }
+                        
+                        if (isConsecutive) {
+                            const straight = [];
+                            for (let v = uniqueValues[i]; v <= uniqueValues[j]; v++) {
+                                const card = validCards.find(c => c.value === v);
+                                if (card) straight.push(card);
+                            }
+                            if (straight.length >= 5) {
+                                straights.push(straight);
+                            }
+                        }
+                    }
+                }
+                
+                return straights;
+            }
+            
+            // 找连对
+            findStraightPairs(cards) {
+                const straightPairs = [];
+                const validCards = cards.filter(c => c.value < 12);
+                const pairs = this.findPairs(validCards);
+                
+                if (pairs.length < 3) return straightPairs;
+                
+                const pairValues = pairs.map(p => p[0].value).sort((a, b) => a - b);
+                
+                for (let i = 0; i < pairValues.length - 2; i++) {
+                    let consecutiveCount = 1;
+                    let consecutivePairs = [pairs[i]];
+                    
+                    for (let j = i + 1; j < pairs.length; j++) {
+                        if (pairValues[j] - pairValues[j-1] === 1) {
+                            consecutiveCount++;
+                            consecutivePairs.push(pairs[j]);
+                        } else {
+                            break;
+                        }
+                    }
+                    
+                    if (consecutiveCount >= 3) {
+                        straightPairs.push(consecutivePairs.flat());
+                    }
+                }
+                
+                return straightPairs;
+            }
+            
+            // 找飞机
+            findPlanes(cards) {
+                const planes = [];
+                const validCards = cards.filter(c => c.value < 12);
+                const triples = this.findTriples(validCards);
+                
+                if (triples.length < 2) return planes;
+                
+                const tripleValues = triples.map(t => t[0].value).sort((a, b) => a - b);
+                
+                for (let i = 0; i < tripleValues.length - 1; i++) {
+                    let consecutiveCount = 1;
+                    let consecutiveTriples = [triples[i]];
+                    
+                    for (let j = i + 1; j < triples.length; j++) {
+                        if (tripleValues[j] - tripleValues[j-1] === 1) {
+                            consecutiveCount++;
+                            consecutiveTriples.push(triples[j]);
+                        } else {
+                            break;
+                        }
+                    }
+                    
+                    if (consecutiveCount >= 2) {
+                        planes.push(consecutiveTriples.flat());
+                    }
+                }
+                
+                return planes;
+            }
+            
+            // 找对子
+            findPairs(cards) {
+                const pairs = [];
+                const rankCount = {};
+                cards.forEach(card => {
+                    if (!rankCount[card.rank]) rankCount[card.rank] = [];
+                    rankCount[card.rank].push(card);
+                });
+                for (let rank in rankCount) {
+                    if (rankCount[rank].length >= 2) {
+                        pairs.push(rankCount[rank].slice(0, 2));
+                    }
+                }
+                return pairs;
+            }
+            
+            // 找三张
+            findTriples(cards) {
+                const triples = [];
+                const rankCount = {};
+                cards.forEach(card => {
+                    if (!rankCount[card.rank]) rankCount[card.rank] = [];
+                    rankCount[card.rank].push(card);
+                });
+                for (let rank in rankCount) {
+                    if (rankCount[rank].length >= 3) {
+                        triples.push(rankCount[rank].slice(0, 3));
+                    }
+                }
+                return triples;
+            }
+            
+            // 找炸弹
+            findBombs(cards) {
+                const bombs = [];
+                const rankCount = {};
+                cards.forEach(card => {
+                    if (!rankCount[card.rank]) rankCount[card.rank] = [];
+                    rankCount[card.rank].push(card);
+                });
+                for (let rank in rankCount) {
+                    if (rankCount[rank].length === 4) {
+                        bombs.push(rankCount[rank]);
+                    }
+                }
+                return bombs;
+            }
+            
+            // 获取牌型
+            getCardType(cards) {
+                const len = cards.length;
+                
+                // 单张
+                if (len === 1) {
+                    return { type: 'single', mainValue: cards[0].value, length: 1 };
+                }
+                
+                // 对子
+                if (len === 2 && cards[0].value === cards[1].value) {
+                    if (cards.every(c => c.isJoker)) {
+                        return { type: 'rocket', mainValue: 100, length: 2 };
+                    }
+                    return { type: 'pair', mainValue: cards[0].value, length: 2 };
+                }
+                
+                // 三张
+                if (len === 3 && cards.every(c => c.value === cards[0].value)) {
+                    return { type: 'triple', mainValue: cards[0].value, length: 3 };
+                }
+                
+                // 炸弹
+                if (len === 4 && cards.every(c => c.value === cards[0].value)) {
+                    return { type: 'bomb', mainValue: cards[0].value, length: 4 };
+                }
+                
+                // 三带一
+                if (len === 4) {
+                    const valueCount = this.countValues(cards);
+                    const values = Object.keys(valueCount).map(Number);
+                    if (values.length === 2) {
+                        const mainValue = valueCount[values[0]] === 3 ? values[0] : values[1];
+                        return { type: 'triple_single', mainValue: mainValue, length: 4 };
+                    }
+                }
+                
+                // 顺子 (5-12张连续单张，不含2和王)
+                if (len >= 5 && len <= 12) {
+                    if (this.isStraight(cards)) {
+                        const sorted = cards.slice().sort((a, b) => a.value - b.value);
+                        return { type: 'straight', mainValue: sorted[sorted.length - 1].value, length: len };
+                    }
+                }
+                
+                // 三带二
+                if (len === 5) {
+                    const valueCount = this.countValues(cards);
+                    const values = Object.keys(valueCount).map(Number);
+                    if (values.length === 2) {
+                        const sortedByCount = values.sort((a, b) => valueCount[b] - valueCount[a]);
+                        if (valueCount[sortedByCount[0]] === 3 && valueCount[sortedByCount[1]] === 2) {
+                            return { type: 'triple_pair', mainValue: sortedByCount[0], length: 5 };
+                        }
+                    }
+                }
+                
+                // 连对 (3对及以上连续对子，不含2和王)
+                if (len >= 6 && len % 2 === 0) {
+                    if (this.isStraightPair(cards)) {
+                        const sorted = cards.slice().sort((a, b) => a.value - b.value);
+                        return { type: 'straight_pair', mainValue: sorted[sorted.length - 1].value, length: len };
+                    }
+                }
+                
+                // 飞机不带翅膀 (2组及以上连续三张，不含2和王)
+                if (len >= 6 && len % 3 === 0) {
+                    if (this.isPlane(cards)) {
+                        const sorted = cards.slice().sort((a, b) => a.value - b.value);
+                        return { type: 'plane', mainValue: sorted[sorted.length - 1].value, length: len };
+                    }
+                }
+                
+                // 飞机带翅膀
+                if (len >= 8) {
+                    const planeInfo = this.isPlaneWithWings(cards);
+                    if (planeInfo.valid) {
+                        return { 
+                            type: planeInfo.wingType, 
+                            mainValue: planeInfo.mainValue, 
+                            length: len,
+                            planeCount: planeInfo.planeCount
+                        };
+                    }
+                }
+                
+                // 四带二单 (6张，四张+两张单牌，不能带王)
+                if (len === 6) {
+                    const valueCount = this.countValues(cards);
+                    const values = Object.keys(valueCount).map(Number);
+                    let fourValue = null;
+                    let singleCount = 0;
+                    let hasJoker = false;
+                    
+                    for (let value of values) {
+                        const v = parseInt(value);
+                        if (valueCount[value] === 4) {
+                            fourValue = v;
+                        } else if (valueCount[value] === 1) {
+                            singleCount++;
+                            // 检查是否带王
+                            const card = cards.find(c => c.value === v);
+                            if (card && card.isJoker) hasJoker = true;
+                        } else if (valueCount[value] === 2) {
+                            // 两个单张也可能是两个不同的单张
+                            singleCount += 2;
+                        }
+                    }
+                    
+                    // 四带二单：必须是四张+两张单牌，且不能带王
+                    if (fourValue !== null && singleCount === 2 && !hasJoker) {
+                        return { type: 'four_single', mainValue: fourValue, length: 6 };
+                    }
+                }
+                
+                // 四带两对 (8张，四张+两个对子，可以带王)
+                if (len === 8) {
+                    const valueCount = this.countValues(cards);
+                    let fourValue = null;
+                    let pairCount = 0;
+                    
+                    for (let value of values) {
+                        const v = parseInt(value);
+                        if (valueCount[value] === 4) {
+                            fourValue = v;
+                        } else if (valueCount[value] === 2) {
+                            pairCount++;
+                        }
+                    }
+                    
+                    if (fourValue !== null && pairCount === 2) {
+                        return { type: 'four_pair', mainValue: fourValue, length: 8 };
+                    }
+                }
+                
+                return { type: 'invalid', mainValue: 0, length: len };
+            }
+            
+            // 统计各点数的数量
+            countValues(cards) {
+                const count = {};
+                for (let card of cards) {
+                    count[card.value] = (count[card.value] || 0) + 1;
+                }
+                return count;
+            }
+            
+            // 判断是否是顺子
+            isStraight(cards) {
+                if (cards.length < 5) return false;
+                const sorted = cards.slice().sort((a, b) => a.value - b.value);
+                // 2和王不能出现在顺子中
+                if (sorted.some(c => c.value >= 13)) return false;
+                for (let i = 1; i < sorted.length; i++) {
+                    if (sorted[i].value - sorted[i-1].value !== 1) return false;
+                }
+                return true;
+            }
+            
+            // 判断是否是连对
+            isStraightPair(cards) {
+                if (cards.length < 6 || cards.length % 2 !== 0) return false;
+                const sorted = cards.slice().sort((a, b) => a.value - b.value);
+                // 2和王不能出现在连对中
+                if (sorted.some(c => c.value >= 13)) return false;
+                // 每两个必须是相同的
+                for (let i = 0; i < sorted.length; i += 2) {
+                    if (sorted[i].value !== sorted[i+1].value) return false;
+                }
+                // 必须是连续的
+                for (let i = 2; i < sorted.length; i += 2) {
+                    if (sorted[i].value - sorted[i-2].value !== 1) return false;
+                }
+                return true;
+            }
+            
+            // 判断是否是飞机
+            isPlane(cards) {
+                if (cards.length < 6 || cards.length % 3 !== 0) return false;
+                const sorted = cards.slice().sort((a, b) => a.value - b.value);
+                // 2和王不能出现在飞机中
+                if (sorted.some(c => c.value >= 13)) return false;
+                // 每三个必须是相同的
+                for (let i = 0; i < sorted.length; i += 3) {
+                    if (sorted[i].value !== sorted[i+1].value || sorted[i].value !== sorted[i+2].value) {
+                        return false;
+                    }
+                }
+                // 必须是连续的
+                for (let i = 3; i < sorted.length; i += 3) {
+                    if (sorted[i].value - sorted[i-3].value !== 1) return false;
+                }
+                return true;
+            }
+            
+            // 判断是否是飞机带翅膀
+            isPlaneWithWings(cards) {
+                const valueCount = this.countValues(cards);
+                const tripleValues = [];
+                const singleValues = [];
+                const pairValues = [];
+                
+                for (let value in valueCount) {
+                    const v = parseInt(value);
+                    if (valueCount[value] === 3) {
+                        tripleValues.push(v);
+                    } else if (valueCount[value] === 1) {
+                        singleValues.push(v);
+                    } else if (valueCount[value] === 2) {
+                        pairValues.push(v);
+                    }
+                }
+                
+                // 检查是否有连续的3张（不含2和王）
+                const validTriples = tripleValues.filter(v => v < 12); // 12是2，13是小王，14是大王
+                if (validTriples.length < 2) return { valid: false };
+                
+                validTriples.sort((a, b) => a - b);
+                
+                // 找最长连续序列
+                let bestStart = 0;
+                let bestLength = 1;
+                let currentStart = 0;
+                let currentLength = 1;
+                
+                for (let i = 1; i < validTriples.length; i++) {
+                    if (validTriples[i] - validTriples[i-1] === 1) {
+                        currentLength++;
+                        if (currentLength > bestLength) {
+                            bestLength = currentLength;
+                            bestStart = currentStart;
+                        }
+                    } else {
+                        currentLength = 1;
+                        currentStart = i;
+                    }
+                }
+                
+                if (bestLength >= 2) {
+                    const mainValue = validTriples[bestStart + bestLength - 1];
+                    const planeCount = bestLength;
+                    
+                    // 计算非飞机主体的单张和对子
+                    const planeValues = validTriples.slice(bestStart, bestStart + bestLength);
+                    const nonPlaneSingles = singleValues.filter(v => !planeValues.includes(v));
+                    const nonPlanePairs = pairValues.filter(v => !planeValues.includes(v));
+                    
+                    // 带单张：单张数量必须等于飞机组数
+                    if (nonPlaneSingles.length === planeCount && nonPlanePairs.length === 0) {
+                        return { 
+                            valid: true, 
+                            wingType: 'plane_single', 
+                            mainValue,
+                            planeCount
+                        };
+                    }
+                    
+                    // 带对子：对子数量必须等于飞机组数
+                    if (nonPlanePairs.length === planeCount && nonPlaneSingles.length === 0) {
+                        return { 
+                            valid: true, 
+                            wingType: 'plane_pair', 
+                            mainValue,
+                            planeCount
+                        };
+                    }
+                }
+                
+                return { valid: false };
+            }
+            
+            // 判断能否压过
+            canBeat(cards1, cards2) {
+                const type1 = this.getCardType(cards1);
+                const type2 = this.getCardType(cards2);
+                
+                // 王炸最大
+                if (type1.type === 'rocket') return true;
+                if (type2.type === 'rocket') return type1.type === 'rocket';
+                
+                // 炸弹可以压非炸弹
+                if (type1.type === 'bomb' && type2.type !== 'bomb') return true;
+                
+                // 同类型且长度相同才能比较
+                if (type1.type === type2.type && cards1.length === cards2.length) {
+                    return type1.mainValue > type2.mainValue;
+                }
+                
+                return false;
+            }
+            
+// 出牌
+  playCards(cardIndices) {
+    const player = this.players[this.currentPlayer];
+    const cards = cardIndices.map(i => player.cards[i]);
+
+    // 验证牌型
+    const cardType = this.getCardType(cards);
+    if (cardType.type === 'invalid') {
+      this.showMessage('无效的牌型！');
+      this.playSound('error');
+      return false;
+    }
+    
+    // 更新AI记忆（记录所有玩家的出牌）
+    this.updateAIMemory(cards, this.currentPlayer);
+                
+                // 验证能否压过
+                if (this.lastPlayed && this.lastPlayedBy !== this.currentPlayer) {
+                    const lastType = this.getCardType(this.lastPlayed);
+                    // 检查牌型是否匹配（同类型且同长度，或者是炸弹/王炸）
+                    const isValidType = (cardType.type === lastType.type && cards.length === this.lastPlayed.length) ||
+                                       cardType.type === 'bomb' || cardType.type === 'rocket';
+                    
+                    if (!isValidType) {
+                        this.playSound('error');
+                        this.showMessage('牌型不匹配！需要出' + this.lastPlayed.length + '张的' + this.getCardTypeName(this.lastPlayed));
+                        return false;
+                    }
+                    
+                    if (!this.canBeat(cards, this.lastPlayed)) {
+                        this.playSound('cannotbeat');
+                        this.showMessage('要不起！');
+                        return false;
+                    }
+                }
+                
+                // 播放音效（炸弹、王炸或普通出牌）
+                if (cardType.type === 'bomb') {
+                    this.playSound('bomb');
+                    this.showMessage('💣 炸弹！');
+                } else if (cardType.type === 'rocket') {
+                    this.playSound('rocket');
+                    this.showMessage('🚀 王炸！');
+                } else {
+                    this.playSound('play');
+                }
+                
+                // 移除手牌
+                cardIndices.sort((a, b) => b - a).forEach(i => {
+                    player.cards.splice(i, 1);
+                });
+                
+                // 记录出牌
+                this.lastPlayed = cards;
+                this.lastPlayedBy = this.currentPlayer;
+                this.passCount = 0;
+                
+                // 显示在出牌区域
+                this.renderPlayArea(cards, player.name);
+                
+                // 检查游戏结束
+                if (player.cards.length === 0) {
+                    this.gameOver(player);
+                    return true;
+                }
+                
+                // 下一个玩家
+                this.currentPlayer = (this.currentPlayer + 1) % 3;
+                this.selectedCards = [];
+                this.render();
+                this.updateCardCounts();
+                this.playTurn();
+                
+                return true;
+            }
+            
+            // 过牌
+            pass() {
+                this.playSound('pass');
+                this.showMessage(this.players[this.currentPlayer].name + ' 过');
+                this.passCount++;
+                
+                // 如果都过牌了，清空出牌区
+                if (this.passCount >= 2) {
+                    this.lastPlayed = null;
+                    this.lastPlayedBy = -1;
+                    this.passCount = 0;
+                    this.playSound('notify');
+                    this.showMessage('新一轮开始，' + this.players[this.currentPlayer].name + ' 获得出牌权');
+                }
+                
+                this.currentPlayer = (this.currentPlayer + 1) % 3;
+                this.selectedCards = [];
+                this.render();
+                this.playTurn();
+            }
+            
+            // 游戏结束
+            gameOver(winner) {
+                this.gameState = 'ended';
+                const isLandlordWin = winner.isLandlord;
+                const winnerTeam = isLandlordWin ? '地主' : '农民';
+                
+                // 播放胜利/失败音效
+                const isPlayerWin = (winner.id === 0) || (!winner.isLandlord && !this.players[0].isLandlord);
+                if (isPlayerWin) {
+                    this.playSound('win');
+                } else {
+                    this.playSound('lose');
+                }
+                
+                // 计算积分
+                const isPlayerLandlord = this.players[0].isLandlord;
+                const scoreChange = this.score.addGameResult(
+                    this.difficulty,
+                    isPlayerWin,
+                    isPlayerLandlord,
+                    10 // 基础分数
+                );
+                
+                // 更新积分显示
+                this.updateScoreDisplay();
+                
+                // 构建结果文字
+                let resultText = winnerTeam + '获胜！';
+                resultText += '<br>难度: <span class="difficulty-tag difficulty-' + this.difficulty + '">' + this.difficultyNames[this.difficulty] + '</span>';
+                resultText += '<br>本局积分: <span style="color: ' + (scoreChange >= 0 ? '#90EE90' : '#ff6b6b') + '; font-weight: bold;">' + (scoreChange >= 0 ? '+' : '') + scoreChange + '</span>';
+                resultText += '<br>总积分: <span style="color: #ffd700; font-weight: bold;">' + this.score.getStats().totalScore + '</span>';
+                
+                document.getElementById('winnerText').textContent = winner.name + ' 获胜！';
+                document.getElementById('gameResult').innerHTML = resultText;
+                document.getElementById('gameOverModal').classList.remove('hidden');
+            }
+            
+            // 重新开始
+            restart() {
+                document.getElementById('gameOverModal').classList.add('hidden');
+                this.start();
+            }
+            
+// 重置游戏
+  reset() {
+    this.players.forEach(p => {
+      p.cards = [];
+      p.isLandlord = false;
+    });
+    this.hiddenCards = [];
+    this.currentPlayer = 0;
+    this.landlord = -1;
+    this.lastPlayed = null;
+    this.lastPlayedBy = -1;
+    this.selectedCards = [];
+    this.bidTurn = 0;
+    this.bidCount = 0;
+    this.currentBid = 0;
+    this.passCount = 0;
+
+    // 重置AI记忆
+    this.aiMemory = {
+      playedCards: [],
+      remainingCards: {},
+      lastPlayByPlayer: {},
+      bombsRemaining: 4,
+      rocketsRemaining: 1
+    };
+    
+    // 初始化剩余牌计数
+    for (let rank of this.ranks) {
+      this.aiMemory.remainingCards[rank] = 4;
+    }
+    this.aiMemory.remainingCards['小王'] = 1;
+    this.aiMemory.remainingCards['大王'] = 1;
+
+    document.getElementById('playArea').innerHTML = '<span style="color: rgba(255,255,255,0.5);">等待开始...</span>';
+    document.getElementById('hiddenCards').innerHTML = '';
+    this.updateRoles();
+  }
+            
+            // 设置难度
+            setDifficulty(level) {
+                this.difficulty = level;
+                this.updateStatus('难度已设置为: ' + this.difficultyNames[level]);
+                this.playSound('notify');
+            }
+            
+            // 更新积分显示
+            updateScoreDisplay() {
+                const stats = this.score.getStats();
+                document.getElementById('totalGames').textContent = stats.totalGames;
+                document.getElementById('wins').textContent = stats.wins;
+                document.getElementById('winRate').textContent = stats.winRate + '%';
+                
+                const scoreEl = document.getElementById('totalScore');
+                scoreEl.textContent = stats.totalScore;
+                scoreEl.className = 'score-value' + (stats.totalScore < 0 ? ' negative' : '');
+            }
+            
+            // 重置积分
+            resetScore() {
+                if (confirm('确定要重置所有积分记录吗？')) {
+                    this.score.reset();
+                    this.updateScoreDisplay();
+                    this.showMessage('积分已重置！');
+                }
+            }
+            
+            // 更新角色显示
+            updateRoles() {
+                this.players.forEach((player, index) => {
+                    const roleEl = document.getElementById(['bottomRole', 'leftRole', 'rightRole'][index === 0 ? 0 : index]);
+                    if (roleEl) {
+                        roleEl.textContent = player.isLandlord ? '地主' : '农民';
+                        roleEl.style.color = player.isLandlord ? '#ffd700' : '#90EE90';
+                    }
+                });
+            }
+            
+            // 更新手牌数
+            updateCardCounts() {
+                document.getElementById('leftCount').textContent = this.players[1].cards.length + '张';
+                document.getElementById('rightCount').textContent = this.players[2].cards.length + '张';
+            }
+            
+            // 更新状态
+            updateStatus(text) {
+                document.getElementById('gameStatus').textContent = text;
+            }
+            
+  // 显示消息
+  showMessage(text) {
+    const bubble = document.createElement('div');
+    bubble.className = 'message-bubble';
+    bubble.textContent = text;
+    document.querySelector('.game-area').appendChild(bubble);
+
+    setTimeout(() => bubble.remove(), 2000);
+  }
+
+  // AI 提示消息（显示AI的思考）
+  showAIHint(playerId, hint) {
+    // 只在非玩家回合显示AI提示
+    if (playerId === 0) return;
+    
+    const player = this.players[playerId];
+    const avatarEl = document.getElementById(playerId === 1 ? 'leftAvatar' : 'rightAvatar');
+    
+    if (!avatarEl) return;
+    
+    // 创建提示气泡
+    const hintEl = document.createElement('div');
+    hintEl.className = 'ai-hint-bubble';
+    hintEl.innerHTML = `<span style="font-size: 12px;">💭 ${hint}</span>`;
+    hintEl.style.cssText = `
+      position: absolute;
+      background: rgba(0, 0, 0, 0.8);
+      color: #ffd700;
+      padding: 5px 10px;
+      border-radius: 15px;
+      font-size: 12px;
+      white-space: nowrap;
+      z-index: 100;
+      border: 1px solid #ffd700;
+      animation: fadeInOut 3s forwards;
+      pointer-events: none;
+    `;
+    
+    // 定位到头像上方
+    const rect = avatarEl.getBoundingClientRect();
+    const gameArea = document.querySelector('.game-area');
+    const gameRect = gameArea.getBoundingClientRect();
+    
+    hintEl.style.left = (rect.left - gameRect.left + rect.width / 2) + 'px';
+    hintEl.style.top = (rect.top - gameRect.top - 40) + 'px';
+    hintEl.style.transform = 'translateX(-50%)';
+    
+    gameArea.appendChild(hintEl);
+    
+    setTimeout(() => hintEl.remove(), 3000);
+  }
+
+  // 生成AI思考提示
+  generateAIHint(indices, cards, player) {
+    if (!indices || indices.length === 0) {
+      // AI选择过牌
+      const hints = [
+        '要不起...',
+        '先让队友过',
+        '保留大牌',
+        '战略性过牌',
+        '等更好的机会'
+      ];
+      return hints[Math.floor(Math.random() * hints.length)];
+    }
+    
+    const playedCards = indices.map(i => cards[i]);
+    const cardType = this.getCardType(playedCards);
+    
+    // 根据牌型生成提示
+    if (cardType.type === 'rocket') {
+      return '王炸！游戏结束！';
+    }
+    if (cardType.type === 'bomb') {
+      return '炸弹！压制！';
+    }
+    if (cardType.type === 'straight' && playedCards.length >= 5) {
+      return `顺子 x${playedCards.length}`;
+    }
+    if (cardType.type === 'plane') {
+      return '飞机！快速出完';
+    }
+    if (!player.isLandlord) {
+      // 农民提示
+      const teammate = this.players.find(p => !p.isLandlord && p.id !== player.id);
+      if (teammate && this.lastPlayedBy === teammate.id) {
+        return '让队友出牌';
+      }
+    }
+    
+    if (playedCards.length >= 4) {
+      return '组合牌型';
+    }
+    
+    return '出小牌';
+  }
+            
+            // 渲染底牌
+            renderHiddenCards() {
+                const container = document.getElementById('hiddenCards');
+                container.innerHTML = '';
+                this.hiddenCards.forEach((card, index) => {
+                    const cardEl = document.createElement('div');
+                    cardEl.className = 'hidden-card';
+                    cardEl.textContent = '?';
+                    container.appendChild(cardEl);
+                });
+            }
+            
+            // 渲染玩家手牌
+            renderPlayerCards(playerId, elementId) {
+                const container = document.getElementById(elementId);
+                container.innerHTML = '';
+                const player = this.players[playerId];
+                
+                player.cards.forEach((card, index) => {
+                    const cardEl = document.createElement('div');
+                    cardEl.className = 'card' + (card.isJoker ? ' joker' : '');
+                    if (!card.isJoker) {
+                        cardEl.className += ' ' + this.suitColors[card.suit];
+                    }
+                    
+                    if (playerId === 0) {
+                        // 玩家显示正面
+                        if (card.isJoker) {
+                            if (card.jokerType === 'big') {
+                                cardEl.innerHTML = `
+                                    <div class="card-top"><span class="card-rank">大王</span></div>
+                                    <div class="joker-text">🃏<br>JOKER</div>
+                                    <div class="card-bottom"><span class="card-rank">大王</span></div>
+                                `;
+                            } else {
+                                cardEl.classList.add('joker-small');
+                                cardEl.innerHTML = `
+                                    <div class="card-top"><span class="card-rank">小王</span></div>
+                                    <div class="joker-text">🃏<br>joker</div>
+                                    <div class="card-bottom"><span class="card-rank">小王</span></div>
+                                `;
+                            }
+                        } else {
+                            cardEl.innerHTML = `
+                                <div class="card-top">
+                                    <span class="card-rank">${card.rank}</span>
+                                    <span class="card-suit">${card.suit}</span>
+                                </div>
+                                <div class="center-suit">${card.suit}</div>
+                                <div class="card-bottom">
+                                    <span class="card-rank">${card.rank}</span>
+                                    <span class="card-suit">${card.suit}</span>
+                                </div>
+                            `;
+                        }
+                        
+                        if (this.selectedCards.includes(index)) {
+                            cardEl.classList.add('selected');
+                        }
+                        
+                        // 单击选择牌，双击出牌
+                        cardEl.onclick = () => this.toggleCard(index);
+                        cardEl.ondblclick = (e) => {
+                            e.stopPropagation();
+                            this.playCardByDoubleClick(index);
+                        };
+                    } else {
+                        // AI显示背面
+                        cardEl.classList.add('back');
+                    }
+                    
+                    container.appendChild(cardEl);
+                });
+            }
+            
+            // 选择/取消选择牌
+            toggleCard(index) {
+                this.playSound('select');
+                const pos = this.selectedCards.indexOf(index);
+                if (pos > -1) {
+                    this.selectedCards.splice(pos, 1);
+                } else {
+                    this.selectedCards.push(index);
+                }
+                this.selectedCards.sort((a, b) => a - b);
+                
+                // 实时显示选中的牌型
+                if (this.selectedCards.length > 0) {
+                    const player = this.players[0];
+                    const selectedCards = this.selectedCards.map(i => player.cards[i]);
+                    const cardType = this.getCardType(selectedCards);
+                    if (cardType.type !== 'invalid') {
+                        this.updateStatus('已选择: ' + this.selectedCards.length + '张 - ' + this.getCardTypeName(selectedCards));
+                    } else {
+                        this.updateStatus('已选择: ' + this.selectedCards.length + '张 (无效牌型)');
+                    }
+                } else {
+                    this.updateStatus('出牌阶段 - ' + this.players[this.currentPlayer].name + '的回合');
+                }
+                
+                this.render();
+            }
+            
+            // 双击出牌
+            playCardByDoubleClick(index) {
+                // 如果不是当前玩家回合，不处理
+                if (this.currentPlayer !== 0 || this.gameState !== 'playing') {
+                    return;
+                }
+                
+                // 确保这张牌被选中
+                if (!this.selectedCards.includes(index)) {
+                    this.selectedCards.push(index);
+                    this.selectedCards.sort((a, b) => a - b);
+                    this.render();
+                }
+                
+                // 检查是否是有效牌型
+                const player = this.players[0];
+                const selectedCards = this.selectedCards.map(i => player.cards[i]);
+                const cardType = this.getCardType(selectedCards);
+                
+                if (cardType.type === 'invalid') {
+                    this.playSound('error');
+                    this.showMessage('无效的牌型，无法出牌！');
+                    return;
+                }
+                
+                // 检查能否压过上家的牌
+                if (this.lastPlayed && this.lastPlayedBy !== 0) {
+                    const lastType = this.getCardType(this.lastPlayed);
+                    const isValidType = (cardType.type === lastType.type && selectedCards.length === this.lastPlayed.length) ||
+                                       cardType.type === 'bomb' || cardType.type === 'rocket';
+                    
+                    if (!isValidType) {
+                        this.playSound('error');
+                        this.showMessage('牌型不匹配！');
+                        return;
+                    }
+                    
+                    if (!this.canBeat(selectedCards, this.lastPlayed)) {
+                        this.playSound('cannotbeat');
+                        this.showMessage('要不起！');
+                        return;
+                    }
+                }
+                
+                // 双击音效
+                this.playSound('play');
+                
+                // 执行出牌
+                this.playCards([...this.selectedCards]);
+            }
+            
+            // 获取牌型名称
+            getCardTypeName(cards) {
+                const cardType = this.getCardType(cards);
+                const typeNames = {
+                    'single': '单张',
+                    'pair': '对子',
+                    'triple': '三张',
+                    'bomb': '炸弹',
+                    'rocket': '王炸',
+                    'triple_single': '三带一',
+                    'triple_pair': '三带二',
+                    'straight': cards.length + '张顺子',
+                    'straight_pair': (cards.length / 2) + '连对',
+                    'plane': (cards.length / 3) + '飞机',
+                    'plane_single': (cards.length / 4) + '飞机带单',
+                    'plane_pair': (cards.length / 5) + '飞机带对',
+                    'four_single': '四带二',
+                    'four_pair': '四带两对',
+                    'invalid': '无效牌型'
+                };
+                return typeNames[cardType.type] || '牌型';
+            }
+            
+            // 渲染出牌区域
+            renderPlayArea(cards, playerName) {
+                const area = document.getElementById('playArea');
+                area.innerHTML = '';
+                
+                // 创建容器
+                const container = document.createElement('div');
+                container.style.display = 'flex';
+                container.style.flexDirection = 'column';
+                container.style.alignItems = 'center';
+                container.style.gap = '10px';
+                
+                // 显示玩家名称和牌型
+                const infoDiv = document.createElement('div');
+                infoDiv.style.color = 'white';
+                infoDiv.style.fontSize = '16px';
+                infoDiv.style.fontWeight = 'bold';
+                infoDiv.style.textShadow = '2px 2px 4px rgba(0,0,0,0.5)';
+                const cardTypeName = this.getCardTypeName(cards);
+                infoDiv.innerHTML = `<span style="color: #ffd700;">${playerName}</span> 出了 <span style="color: #90EE90;">${cardTypeName}</span>`;
+                container.appendChild(infoDiv);
+                
+                // 牌的容器
+                const cardsContainer = document.createElement('div');
+                cardsContainer.style.display = 'flex';
+                cardsContainer.style.gap = '5px';
+                
+                cards.forEach(card => {
+                    const cardEl = document.createElement('div');
+                    cardEl.className = 'card' + (card.isJoker ? ' joker' : '');
+                    if (!card.isJoker) {
+                        cardEl.className += ' ' + this.suitColors[card.suit];
+                    }
+                    cardEl.style.position = 'static';
+                    
+                    if (card.isJoker) {
+                        if (card.jokerType === 'big') {
+                            cardEl.innerHTML = `
+                                <div class="card-top"><span class="card-rank">大王</span></div>
+                                <div class="joker-text">🃏<br>JOKER</div>
+                                <div class="card-bottom"><span class="card-rank">大王</span></div>
+                            `;
+                        } else {
+                            cardEl.classList.add('joker-small');
+                            cardEl.innerHTML = `
+                                <div class="card-top"><span class="card-rank">小王</span></div>
+                                <div class="joker-text">🃏<br>joker</div>
+                                <div class="card-bottom"><span class="card-rank">小王</span></div>
+                            `;
+                        }
+                    } else {
+                        cardEl.innerHTML = `
+                            <div class="card-top">
+                                <span class="card-rank">${card.rank}</span>
+                                <span class="card-suit">${card.suit}</span>
+                            </div>
+                            <div class="center-suit">${card.suit}</div>
+                            <div class="card-bottom">
+                                <span class="card-rank">${card.rank}</span>
+                                <span class="card-suit">${card.suit}</span>
+                            </div>
+                        `;
+                    }
+                    
+                    cardsContainer.appendChild(cardEl);
+                });
+                
+                container.appendChild(cardsContainer);
+                area.appendChild(container);
+            }
+            
+            // 显示叫地主控制按钮
+            showBidControls() {
+                const controls = document.getElementById('controls');
+                let html = '';
+                const btnStyle = 'style="margin-top: 45px;"';
+                
+                if (this.currentBid < 1) {
+                    html += '<button class="btn btn-success" onclick="game.bid(0, 1)" ' + btnStyle + '>叫1分</button>';
+                }
+                if (this.currentBid < 2) {
+                    html += '<button class="btn btn-success" onclick="game.bid(0, 2)" ' + btnStyle + '>叫2分</button>';
+                }
+                if (this.currentBid < 3) {
+                    html += '<button class="btn btn-success" onclick="game.bid(0, 3)" ' + btnStyle + '>叫3分</button>';
+                }
+                html += '<button class="btn btn-danger" onclick="game.bid(0, 0)" ' + btnStyle + '>不叫</button>';
+                
+                controls.innerHTML = html;
+            }
+            
+            // 显示出牌控制按钮
+            showPlayControls() {
+                const controls = document.getElementById('controls');
+                let html = '';
+                
+                // 如果可以过牌
+                if (this.lastPlayed && this.lastPlayedBy !== 0) {
+                    html += '<button class="btn btn-danger" onclick="game.pass()">不要</button>';
+                }
+                
+                html += '<button class="btn btn-success" onclick="game.playerPlay()">出牌</button>';
+                html += '<button class="btn btn-warning" onclick="game.clearSelection()">取消选择</button>';
+                
+                // 添加智能提示按钮（中级及以上难度）
+                if (this.difficulty !== 'easy') {
+                    html += '<button class="btn btn-primary" onclick="game.showStrategyHint()" title="获取策略建议">💡</button>';
+                }
+                
+                controls.innerHTML = html;
+                
+                // 显示基础策略提示
+                if (this.difficulty === 'medium' || this.difficulty === 'hard') {
+                    this.showBasicStrategyHint();
+                }
+            }
+            
+            // 显示基础策略提示
+            showBasicStrategyHint() {
+                const player = this.players[0];
+                const hint = this.getStrategyHint(player.cards);
+                
+                if (hint) {
+                    this.updateStatus('💡 提示: ' + hint);
+                }
+            }
+            
+            // 获取策略建议
+            getStrategyHint(cards) {
+                // 根据当前情况给出建议
+                if (this.lastPlayed && this.lastPlayedBy !== 0) {
+                    // 需要压牌的情况
+                    const beatable = this.findBeatableCardIndices(cards, this.lastPlayed);
+                    if (beatable) {
+                        const playedCards = beatable.map(i => cards[i]);
+                        const cardType = this.getCardType(playedCards);
+                        
+                        // 判断是否值得压
+                        const lastPlayer = this.players[this.lastPlayedBy];
+                        const isTeammate = !this.players[0].isLandlord && !lastPlayer.isLandlord;
+                        
+                        if (isTeammate) {
+                            return '队友出的牌，可以选择让过';
+                        }
+                        
+                        if (cardType.type === 'bomb' || cardType.type === 'rocket') {
+                            if (cards.length > 5) {
+                                return '可以考虑保留炸弹，出其他牌型';
+                            }
+                        }
+                        
+                        return '你可以压过上家的牌';
+                    } else {
+                        return '要不起，点击"不要"过牌';
+                    }
+                } else {
+                    // 第一个出牌
+                    const types = this.getAllCardTypes(cards);
+                    
+                    // 检查是否有炸弹
+                    const bombs = types.filter(t => t.type === 'bomb' || t.type === 'rocket');
+                    if (bombs.length > 0) {
+                        return '建议先出小牌，保留炸弹到最后';
+                    }
+                    
+                    // 检查是否有顺子
+                    const straights = types.filter(t => t.type === 'straight' && t.cards.length >= 5);
+                    if (straights.length > 0) {
+                        return '有顺子，建议优先出顺子清理手牌';
+                    }
+                    
+                    // 手牌很少时
+                    if (cards.length <= 3) {
+                        return '手牌很少了，小心出牌';
+                    }
+                    
+                    // 默认建议
+                    return '建议出单张或小对子';
+                }
+            }
+            
+            // 显示详细策略提示（点击灯泡按钮）
+            showStrategyHint() {
+                const player = this.players[0];
+                let hint = '';
+                
+                // 手牌分析
+                const analysis = this.analyzeCardsForBidding(player.cards);
+                hint += '📊 手牌分析:\n';
+                hint += `• 炸弹: ${analysis.bombs}个\n`;
+                hint += `• 对子: ${analysis.pairs}个\n`;
+                hint += `• 三张: ${analysis.triples}个\n`;
+                hint += `• 顺子潜力: ${(analysis.straightPotential * 100).toFixed(0)}%\n\n`;
+                
+                // 当前局势分析
+                hint += '🎯 局势分析:\n';
+                const landlord = this.players.find(p => p.isLandlord);
+                if (landlord) {
+                    hint += `• 地主(${landlord.name}): ${landlord.cards.length}张牌\n`;
+                    if (landlord.cards.length <= 3) {
+                        hint += '⚠️ 地主即将出完，需要压制！\n';
+                    }
+                }
+                
+                // 队友情况（如果是农民）
+                if (!player.isLandlord) {
+                    const teammate = this.players.find(p => !p.isLandlord && p.id !== 0);
+                    if (teammate) {
+                        hint += `• 队友(${teammate.name}): ${teammate.cards.length}张牌\n`;
+                        if (teammate.cards.length <= 3) {
+                            hint += '✅ 队友即将出完，尽量让队友过牌\n';
+                        }
+                    }
+                }
+                
+                // 行动建议
+                hint += '\n💡 建议:\n';
+                hint += this.getStrategyHint(player.cards);
+                
+                // 显示提示弹窗
+                alert(hint);
+            }
+            
+            // 玩家出牌
+            playerPlay() {
+                if (this.selectedCards.length === 0) {
+                    this.playSound('error');
+                    this.showMessage('请先选择要出的牌！');
+                    return;
+                }
+                
+                this.playCards(this.selectedCards);
+            }
+            
+            // 清除选择
+            clearSelection() {
+                this.selectedCards = [];
+                this.render();
+            }
+            
+            // 渲染游戏
+            render() {
+                this.renderPlayerCards(0, 'bottomCards');
+                this.renderPlayerCards(1, 'leftCards');
+                this.renderPlayerCards(2, 'rightCards');
+            }
+            
+            // 更新记牌器显示
+            updateCardCounterDisplay() {
+                const statsContainer = document.getElementById('playedCardsStats');
+                if (!statsContainer) return;
+                
+                // 统计已出的牌
+                const playedCount = {};
+                this.aiMemory.playedCards.forEach(card => {
+                    playedCount[card.rank] = (playedCount[card.rank] || 0) + 1;
+                });
+                
+                // 生成显示
+                let html = '';
+                const allRanks = [...this.ranks, '小王', '大王'];
+                
+                allRanks.forEach(rank => {
+                    const count = playedCount[rank] || 0;
+                    const total = (rank === '小王' || rank === '大王') ? 1 : 4;
+                    const remaining = total - count;
+                    
+                    // 根据剩余数量设置颜色
+                    let colorClass = '';
+                    let bgStyle = '';
+                    if (remaining === 0) {
+                        bgStyle = 'background: #ff6b6b; color: white;'; // 全部出完 - 红色
+                    } else if (remaining === 1) {
+                        bgStyle = 'background: #ffd700; color: #333;'; // 只剩1张 - 黄色警告
+                    } else if (remaining <= 2) {
+                        bgStyle = 'background: #90EE90; color: #333;'; // 剩2张 - 浅绿
+                    }
+                    
+                    html += `
+                        <div style="padding: 8px; border-radius: 5px; border: 1px solid #ddd; ${bgStyle}">
+                            <div style="font-weight: bold; font-size: 16px;">${rank}</div>
+                            <div style="font-size: 12px; margin-top: 4px;">
+                                出: ${count}/${total}
+                            </div>
+                            <div style="font-size: 11px; color: #666; margin-top: 2px;">
+                                剩: ${remaining}
+                            </div>
+                        </div>
+                    `;
+                });
+                
+                statsContainer.innerHTML = html;
+                
+                // 更新剩余炸弹和王炸信息
+                const bombsEl = document.getElementById('remainingBombs');
+                const rocketsEl = document.getElementById('remainingRockets');
+                
+                if (bombsEl) {
+                    const playedBombs = this.aiMemory.playedCards.filter(c => {
+                        const sameRank = this.aiMemory.playedCards.filter(pc => pc.rank === c.rank);
+                        return sameRank.length >= 4;
+                    });
+                    const uniqueBombRanks = [...new Set(playedBombs.map(c => c.rank))];
+                    const remainingBombs = Math.max(0, 4 - uniqueBombRanks.length);
+                    bombsEl.textContent = `估计 ${remainingBombs} 个`;
+                }
+                
+                if (rocketsEl) {
+                    const hasBigJoker = this.aiMemory.playedCards.some(c => c.rank === '大王');
+                    const hasSmallJoker = this.aiMemory.playedCards.some(c => c.rank === '小王');
+                    if (hasBigJoker && hasSmallJoker) {
+                        rocketsEl.textContent = '已出';
+                        rocketsEl.style.color = '#ff6b6b';
+                    } else if (hasBigJoker || hasSmallJoker) {
+                        rocketsEl.textContent = '剩1张';
+                        rocketsEl.style.color = '#ffd700';
+                    } else {
+                        rocketsEl.textContent = '有（2张）';
+                        rocketsEl.style.color = '#333';
+                    }
+                }
+            }
+        }
+        
+        // 音效开关函数
+        function toggleSound() {
+            const isEnabled = soundManager.toggle();
+            const btn = document.getElementById('soundToggle');
+            btn.textContent = isEnabled ? '🔊' : '🔇';
+            btn.classList.toggle('muted', !isEnabled);
+            btn.title = isEnabled ? '关闭音效' : '开启音效';
+        }
+        
+        // 显示规则弹窗
+        function showRules() {
+            document.getElementById('rulesModal').classList.remove('hidden');
+        }
+        
+        // 关闭规则弹窗
+        function closeRules() {
+            document.getElementById('rulesModal').classList.add('hidden');
+        }
+        
+        // 显示记牌器
+        function showCardCounter() {
+            game.updateCardCounterDisplay();
+            document.getElementById('cardCounterModal').classList.remove('hidden');
+        }
+        
+        // 关闭记牌器
+        function closeCardCounter() {
+            document.getElementById('cardCounterModal').classList.add('hidden');
+        }
+        
+        // 点击弹窗外部关闭
+        document.addEventListener('click', function(e) {
+            const modal = document.getElementById('rulesModal');
+            if (e.target === modal) {
+                closeRules();
+            }
+            const counterModal = document.getElementById('cardCounterModal');
+            if (e.target === counterModal) {
+                closeCardCounter();
+            }
+        });
+        
+        // 初始化游戏
+        const game = new DouDiZhu();
+        
+        // 页面加载完成后渲染
+        window.onload = () => {
+            game.render();
+            game.updateScoreDisplay();
+        };
+    </script>
+</body>
+</html>

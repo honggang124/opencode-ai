@@ -1,0 +1,7 @@
+1 安装node.js    win+r 键 cmd  回车键 node -v   查看node版本号：v22.14.0 就好了
+2 在命令框接着输入 npm i -g opencode-ai@latest  回车键，看到changed 3 packages    in 14s说明安装opencode好了
+3 打开空的文件夹，在地址栏输入cmd按回车键，就进入终端了，输入opencode就可以看   到Opencode界面
+4 进入OPENCODE
+    第一步选择大模型 /models   .看到模型后面小说free就是免费模型
+     第二步想使用第三方api也可以，、/connect任何选择平台，输入你的密钥，在选择大模                                                   型
+      第三步测试
